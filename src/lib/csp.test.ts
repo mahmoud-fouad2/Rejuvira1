@@ -40,4 +40,5 @@ test("request nonces and the existing security boundaries remain enforced", () =
   assert.deepEqual(first.get("base-uri"), ["'self'"]);
   assert.deepEqual(first.get("form-action"), ["'self'"]);
   assert.deepEqual(first.get("worker-src"), ["'self'", "blob:"]);
+  assert.deepEqual(first.get("media-src"), ["'self'", "https:", "data:", "blob:"]);
 });

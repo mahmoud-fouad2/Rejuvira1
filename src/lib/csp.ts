@@ -95,7 +95,8 @@ export function buildCsp(frameAncestors: string, nonce: string) {
     ].join(" "),
     "frame-src 'self' https://www.google.com https://*.google.com https://www.gstatic.com https://*.gstatic.com https://*.recaptcha.net https://www.recaptcha.net https://www.googletagmanager.com https://*.googletagmanager.com https://www.chatbase.co https://*.chatbase.co https://tr.snapchat.com https://www.faheemly.com https://*.faheemly.com",
     "child-src 'self' https://www.google.com https://*.google.com https://www.gstatic.com https://*.recaptcha.net blob:",
-    "media-src 'self' https: data:",
+    // Faheemly previews recorded voice notes through local blob: URLs.
+    "media-src 'self' https: data: blob:",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "object-src 'none'",

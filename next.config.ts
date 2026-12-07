@@ -46,7 +46,9 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: [
       "camera=()",
-      "microphone=()",
+      // Faheemly records visitor voice notes in the page's own origin.
+      // Browsers still require the visitor to grant microphone access.
+      "microphone=(self)",
       "geolocation=(self)",
       "payment=()",
       "usb=()",
