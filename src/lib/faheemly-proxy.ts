@@ -14,6 +14,7 @@ const MAX_VISITOR_SESSION_BYTES = 64 * 1024;
 // Bounds time-to-headers only, so long streamed chat replies aren't cut off.
 const DEFAULT_TIMEOUT_MS = 15_000;
 const CHAT_TIMEOUT_MS = 90_000;
+const VOICE_TIMEOUT_MS = 90_000;
 
 // Only static widget assets (css/js) are cached; upstream marks config no-store.
 const CACHE_TTL_MS = 5 * 60_000;
@@ -171,7 +172,11 @@ export async function proxyFaheemlyRequest(
   let bodyTooLarge = false;
   const timer = setTimeout(
     () => controller.abort(),
-    pathname.startsWith("/api/chat") ? CHAT_TIMEOUT_MS : DEFAULT_TIMEOUT_MS,
+    pathname.startsWith("/api/chat")
+      ? CHAT_TIMEOUT_MS
+      : pathname === "/api/uploads/widget/voice"
+        ? VOICE_TIMEOUT_MS
+        : DEFAULT_TIMEOUT_MS,
   );
 
   try {
