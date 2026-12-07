@@ -42,3 +42,11 @@ test("request nonces and the existing security boundaries remain enforced", () =
   assert.deepEqual(first.get("worker-src"), ["'self'", "blob:"]);
   assert.deepEqual(first.get("media-src"), ["'self'", "https:", "data:", "blob:"]);
 });
+
+test("Meta Pixel's configured Open Bridge hosts are allowed exactly", () => {
+  const connections = directives("test-request").get("connect-src")!;
+  assert.ok(connections.includes("https://p0-b38350eb7d034b0fb67b0b36c767d56f.ecs.us-east-1.on.aws"));
+  assert.ok(connections.includes("https://vwdb33u4tj1q.cloud.run"));
+  assert.ok(!connections.includes("https://*.cloud.run"));
+  assert.ok(!connections.includes("https://*.ecs.us-east-1.on.aws"));
+});

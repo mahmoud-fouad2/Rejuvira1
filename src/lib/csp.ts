@@ -81,6 +81,10 @@ export function buildCsp(frameAncestors: string, nonce: string) {
       "https://*.google-analytics.com",
       metaScriptOrigins,
       "https://www.facebook.com",
+      // These exact Meta Pixel Open Bridge endpoints are declared by the
+      // live config for pixel 900573465059408 (primary and fallback).
+      "https://p0-b38350eb7d034b0fb67b0b36c767d56f.ecs.us-east-1.on.aws",
+      "https://vwdb33u4tj1q.cloud.run",
       tiktokScriptOrigins,
       // TikTok Pixel's IP-enrichment beacon calls a separate registered
       // domain (tiktokw.us), not a tiktok.com subdomain.
