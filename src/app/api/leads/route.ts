@@ -573,9 +573,9 @@ export async function POST(request: Request) {
       );
     }
 
-    await dispatchLeadWebhooks(
-      buildLeadWebhookPayload("landing_lead.created", false),
-      "custom_page_lead.created",
+    const webhookPayload = buildLeadWebhookPayload(
+      "landing_lead.created",
+      false,
     );
 
     // New saved leads only: no CAPI on errors, preview mode, or duplicates.
@@ -598,10 +598,19 @@ export async function POST(request: Request) {
       ...getOpenAiRequestSignals(request),
     };
     after(async () => {
+      // Webhook lookup and delivery must not hold up the verified redirect.
       await Promise.all([
         sendSnapSignUpCapi(snapPayload),
         sendMetaLeadCapi(metaPayload),
         sendOpenAiLeadCapi(openAiPayload),
+        dispatchLeadWebhooks(webhookPayload, "custom_page_lead.created").catch(
+          () =>
+            recordAppLog({
+              level: "warn",
+              kind: "webhook",
+              message: "Landing page webhook task failed after save",
+            }),
+        ),
       ]);
     });
 

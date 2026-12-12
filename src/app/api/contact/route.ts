@@ -391,11 +391,10 @@ export async function POST(request: Request) {
       );
     }
 
-    await dispatchFormWebhook({
-      settings,
-      failureMessage: "Form webhook delivery failed",
-      payload: buildContactWebhookPayload("contact_submission.created", false),
-    });
+    const webhookPayload = buildContactWebhookPayload(
+      "contact_submission.created",
+      false,
+    );
 
     // Use the saved ID for both JSON responses and verified redirect receipts.
     const snapDedupId = `rv_snap_${result.submission.id}`;
@@ -417,10 +416,22 @@ export async function POST(request: Request) {
       ...getOpenAiRequestSignals(request),
     };
     after(async () => {
+      // A saved lead must reach the browser even when the webhook is slow.
       await Promise.all([
         sendSnapSignUpCapi(snapPayload),
         sendMetaLeadCapi(metaPayload),
         sendOpenAiLeadCapi(openAiPayload),
+        dispatchFormWebhook({
+          settings,
+          failureMessage: "Form webhook delivery failed",
+          payload: webhookPayload,
+        }).catch(() =>
+          recordAppLog({
+            level: "warn",
+            kind: "webhook",
+            message: "Contact webhook task failed after save",
+          }),
+        ),
       ]);
     });
 

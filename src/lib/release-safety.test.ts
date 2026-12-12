@@ -827,13 +827,15 @@ for (const routeName of ["contact", "leads"]) {
     const saved = await route.POST(request());
     assert.equal(saved.status, routeName === "leads" ? 201 : 200);
     assert.equal(captured.serviceSlug, "unregistered-service");
+    assert.equal(webhooks, 0, "The response must not wait for the webhook");
+    assert.equal(conversions, 0);
+    await Promise.all(queued.splice(0).map((callback) => callback()));
     assert.equal(webhooks, 1);
     assert.equal(
       webhookFailures,
       1,
       "A failed webhook must not undo the saved lead",
     );
-    await Promise.all(queued.splice(0).map((callback) => callback()));
     assert.equal(conversions, 3);
     mode = "duplicate";
     const duplicate = await route.POST(request());

@@ -11,6 +11,8 @@ declare global {
 
 const deliveredSignUps = new Set<string>();
 const pendingSignUps = new Set<string>();
+const privateRoute =
+  /^\/(?:admin|login|patient-login|portal|api|forbidden)(?:\/|$)/;
 
 function optedOut() {
   return (
@@ -24,8 +26,12 @@ function optedOut() {
 // Use only versions explicitly reported by the browser. Chromium's reduced
 // Android UA always says "Android 10; K" regardless of the actual device.
 function mobileOS(userAgent: string) {
-  const ios = /\bCPU (?:iPhone )?OS (\d+(?:_\d+){0,2}) like Mac OS X/i.exec(userAgent);
-  if (ios?.[1]) return { os_type: "iOS", os_version: ios[1].replaceAll("_", ".") };
+  const ios =
+    /\b(?:CPU (?:iPhone )?OS|iPhone OS|iOS) (\d+(?:[._]\d+){0,2})(?=[ ;)\/]|$)/i.exec(
+      userAgent,
+    );
+  if (ios?.[1])
+    return { os_type: "iOS", os_version: ios[1].replaceAll("_", ".") };
   const android = /\bAndroid (\d+(?:\.\d+){0,2})(?=[;) ])/i.exec(userAgent);
   if (android?.[1] && !/\bAndroid 10; K\)/i.test(userAgent))
     return { os_type: "Android", os_version: android[1] };
@@ -34,10 +40,7 @@ function mobileOS(userAgent: string) {
 
 /** GTM owns the first view; call only after a public client-side route change. */
 export function fireSnapRoutePageView(pathname: string): () => void {
-  if (
-    typeof window === "undefined" ||
-    /^\/(?:admin|login|patient-login|portal|api)(?:\/|$)/.test(pathname)
-  )
+  if (typeof window === "undefined" || privateRoute.test(pathname))
     return () => {};
   let canceled = false;
   let timer: number | undefined;
@@ -68,12 +71,26 @@ export function fireSnapSignUp(dedupId: string): void {
   if (deliveredSignUps.has(id) || pendingSignUps.has(id)) return;
   pendingSignUps.add(id);
 
+  // A script can finish between polling ticks. Flush when GTM loads or
+  // the tab is hidden without scheduling a second retry chain.
+  function onReady() {
+    if (typeof window.snaptr === "function") dispatch();
+  }
+  function finish() {
+    pendingSignUps.delete(id);
+    if (typeof document !== "undefined") {
+      document.removeEventListener("load", onReady, true);
+      document.removeEventListener("visibilitychange", onReady);
+    }
+  }
   function dispatch(attempt = 0) {
-    if (optedOut()) {
-      pendingSignUps.delete(id);
+    if (!pendingSignUps.has(id)) return;
+    if (optedOut() || privateRoute.test(window.location?.pathname ?? "")) {
+      finish();
       return;
     }
     if (typeof window.snaptr === "function") {
+      finish();
       // Explicit asset targeting avoids broadcasting the lead to another pixel.
       // This ID must equal event_id in the server's SIGN_UP CAPI event.
       try {
@@ -81,22 +98,26 @@ export function fireSnapSignUp(dedupId: string): void {
           client_dedup_id: id,
           sign_up_method: "web_form",
           success: true,
-          ...mobileOS(typeof navigator === "undefined" ? "" : navigator.userAgent || ""),
+          ...mobileOS(
+            typeof navigator === "undefined" ? "" : navigator.userAgent || "",
+          ),
         });
       } catch {
         // CAPI remains independent; a browser SDK error must never fail a saved lead.
-        pendingSignUps.delete(id);
         return;
       }
-      pendingSignUps.delete(id);
       deliveredSignUps.add(id);
       return;
     }
     // GTM owns initialization. Wait briefly without blocking the booking UI.
     if (attempt < 45) {
+      if (attempt === 0 && typeof document !== "undefined") {
+        document.addEventListener("load", onReady, true);
+        document.addEventListener("visibilitychange", onReady);
+      }
       window.setTimeout(() => dispatch(attempt + 1), attempt < 20 ? 250 : 1000);
     } else {
-      pendingSignUps.delete(id);
+      finish();
     }
   }
   dispatch();

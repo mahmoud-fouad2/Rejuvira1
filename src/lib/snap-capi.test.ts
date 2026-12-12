@@ -94,7 +94,11 @@ test("a booking after navigation retains the session ad click, with a current cl
     "7b3a7917-a82a-47e8-9728-e1b3b045abb3",
   );
   assert.equal(
-    getSnapRequestSignals(new Request("https://rejuvera.sa/api/contact?ScCid=0500000000", { headers })).clickId,
+    getSnapRequestSignals(
+      new Request("https://rejuvera.sa/api/contact?ScCid=0500000000", {
+        headers,
+      }),
+    ).clickId,
     click,
   );
 });
@@ -259,7 +263,11 @@ test("native browser SIGN_UP fires once with the same server event ID and no pat
       "track",
       REJUVERA_SNAP_PIXEL_ID,
       "SIGN_UP",
-      { client_dedup_id: "rv_snap_saved-1", sign_up_method: "web_form", success: true },
+      {
+        client_dedup_id: "rv_snap_saved-1",
+        sign_up_method: "web_form",
+        success: true,
+      },
     ]),
   );
   assert.equal(
@@ -271,6 +279,7 @@ test("native browser SIGN_UP fires once with the same server event ID and no pat
 function routeHarness(
   route: "contact" | "leads",
   mode: "database" | "duplicate" | "preview" | "failure",
+  failWebhook = false,
 ) {
   const afterTasks: Array<() => Promise<void>> = [];
   const capiCalls: unknown[] = [];
@@ -299,7 +308,10 @@ function routeHarness(
       },
     },
     "@/lib/form-webhook": {
-      dispatchFormWebhook: async (value: unknown) => webhookCalls.push(value),
+      dispatchFormWebhook: async (value: unknown) => {
+        webhookCalls.push(value);
+        if (failWebhook) throw new Error("Webhook unavailable");
+      },
       dispatchJsonWebhook: async () => {},
     },
     "@/lib/general-inquiry": {
@@ -409,8 +421,9 @@ for (const route of ["contact", "leads"] as const) {
         assert.equal(json.ok, true);
         assert.equal(json.saved, true);
         assert.equal(json.snapDedupId, "rv_snap_saved-1");
-        assert.equal(harness.webhookCalls.length, 1);
+        assert.equal(harness.webhookCalls.length, 0);
         await harness.afterTasks[0]!();
+        assert.equal(harness.webhookCalls.length, 1);
         assert.equal(harness.capiCalls.length, 1);
         assert.equal(harness.metaCalls.length, 1);
         assert.equal(harness.openAiCalls.length, 1);
@@ -438,6 +451,29 @@ for (const route of ["contact", "leads"] as const) {
       }
     });
   }
+  test(`${route}: webhook failure cannot suppress either saved signup signal`, async () => {
+    const h = routeHarness(route, "database", true);
+    const form = new FormData();
+    form.set("fullName", "Local Test");
+    form.set("phone", "0500000000");
+    const response = await h.post(
+      new Request(`https://rejuvera.sa/api/${route}`, {
+        method: "POST",
+        body: form,
+        headers: { accept: "application/json", "user-agent": "Test Browser" },
+      }),
+    );
+    const json = await response.json();
+    assert.equal(json.snapDedupId, "rv_snap_saved-1");
+    assert.equal(h.webhookCalls.length, 0);
+    await h.afterTasks[0]!();
+    assert.equal(h.webhookCalls.length, 1);
+    assert.equal(h.capiCalls.length, 1);
+    assert.equal(
+      (h.capiCalls[0] as { dedupId: string }).dedupId,
+      json.snapDedupId,
+    );
+  });
   test(`${route}: validation failure never schedules Snap`, async () => {
     const harness = routeHarness(route, "database");
     const response = await harness.post(
