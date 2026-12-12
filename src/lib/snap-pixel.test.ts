@@ -4,7 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 import { REJUVERA_SNAP_PIXEL_ID } from "./snap-integration.ts";
-function harness({ ready = true, optOut = false } = {}) {
+function harness({ ready = true, optOut = false, userAgent = "" } = {}) {
   const calls: unknown[][] = [];
   const timers: Array<() => void> = [];
   const window: {
@@ -37,7 +37,7 @@ function harness({ ready = true, optOut = false } = {}) {
     {
       exports,
       window,
-      navigator: { globalPrivacyControl: optOut },
+      navigator: { globalPrivacyControl: optOut, userAgent },
       require: () => ({ REJUVERA_SNAP_PIXEL_ID }),
     },
   );
@@ -49,7 +49,7 @@ function harness({ ready = true, optOut = false } = {}) {
     view: exports.fireSnapRoutePageView,
   };
 }
-test("a saved event targets this pixel once and includes only its shared dedup id", () => {
+test("a saved event targets this pixel once with generic form metadata", () => {
   const h = harness();
   h.fire("rv_snap_saved");
   h.fire("rv_snap_saved");
@@ -61,15 +61,30 @@ test("a saved event targets this pixel once and includes only its shared dedup i
       "track",
       REJUVERA_SNAP_PIXEL_ID,
       "SIGN_UP",
-      { client_dedup_id: "rv_snap_saved" },
+      { client_dedup_id: "rv_snap_saved", sign_up_method: "web_form", success: true },
     ]),
   );
+});
+test("only reported mobile OS versions are sent, without the device model", () => {
+  for (const [userAgent, version] of [
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_2_1 like Mac OS X)", "18.2.1"],
+    ["Mozilla/5.0 (Linux; Android 14; Pixel 7 Build/TEST)", "14"],
+    ["Mozilla/5.0 (Linux; Android 10; K) Chrome/130.0.0.0", undefined],
+    ["Mozilla/5.0 (Windows NT 10.0; Win64; x64)", undefined],
+  ] as const) {
+    const h = harness({ userAgent });
+    h.fire("saved");
+    const fields = h.calls[0]![3] as Record<string, unknown>;
+    assert.equal(fields.os_version, version);
+    assert.doesNotMatch(JSON.stringify(fields), /Mozilla|Pixel 7|Windows NT/);
+  }
 });
 test("GTM startup retries cannot schedule duplicate lead events", () => {
   const h = harness({ ready: false });
   h.fire("saved");
   h.fire("saved");
   assert.equal(h.timers.length, 1);
+  for (let i = 0; i < 25; i++) h.timers.shift()!();
   h.window.snaptr = (...args) => h.calls.push(args);
   h.timers.shift()!();
   h.fire("saved");

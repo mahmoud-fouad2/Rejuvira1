@@ -1,6 +1,10 @@
 /** Server-only Snap CAPI v3. Credentials must never be NEXT_PUBLIC variables. */
 import { isIP } from "node:net";
-import { getStoredSnapClickId } from "./snap-click-attribution.ts";
+import {
+  cleanSnapClickId,
+  getStoredSnapClickId,
+  snapClickIdFromUrl,
+} from "./snap-click-attribution.ts";
 
 export type SnapSignUpPayload = {
   dedupId: string;
@@ -27,7 +31,7 @@ export function getSnapRequestSignals(request: Request) {
     if (!candidate) continue;
     try {
       const url = new URL(candidate);
-      clickId = cleanIdentifier(url.searchParams.get("ScCid") ?? undefined);
+      clickId = snapClickIdFromUrl(url);
       if (clickId) break;
     } catch {
       /* Ignore malformed URLs without logging their contents. */
@@ -64,7 +68,7 @@ export function buildSnapSignUpEvent(
   if (payload.ip && isIP(payload.ip)) userData.client_ip_address = payload.ip;
   if (payload.userAgent?.trim())
     userData.client_user_agent = payload.userAgent.trim().slice(0, 1000);
-  const clickId = cleanIdentifier(payload.clickId);
+  const clickId = cleanSnapClickId(payload.clickId);
   const cookieId = cleanIdentifier(payload.cookieId);
   if (clickId) userData.sc_click_id = clickId;
   if (cookieId) userData.sc_cookie1 = cookieId;

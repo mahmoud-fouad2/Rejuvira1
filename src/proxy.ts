@@ -204,7 +204,12 @@ function handleRequest(request: NextRequest, session: Session | null) {
 
   // Sensitive surfaces and authenticated user requests (including draft previews)
   // should never enter a shared CDN cache.
-  if (isSensitiveSurface || hasAuthenticatedUser || hasPrivateCookie) {
+  if (
+    isSensitiveSurface ||
+    hasAuthenticatedUser ||
+    hasPrivateCookie ||
+    nextUrl.searchParams.has("lead_receipt")
+  ) {
     response.headers.set(
       "Cache-Control",
       "private, no-store, no-cache, must-revalidate, max-age=0",

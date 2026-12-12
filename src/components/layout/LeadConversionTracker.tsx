@@ -7,9 +7,12 @@ import {
   trackLeadConversion,
 } from "@/lib/lead-conversion-tracking";
 
-export function LeadConversionTracker() {
+export function LeadConversionTracker({
+  verifiedRequestId,
+}: {
+  verifiedRequestId: string | null;
+}) {
   useEffect(() => {
-    let cancelled = false;
     const handleContactClick = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -36,38 +39,15 @@ export function LeadConversionTracker() {
 
     document.addEventListener("click", handleContactClick, true);
 
-    const verifyRedirectedLead = async () => {
-      const url = new URL(window.location.href);
-      const receipt = url.searchParams.get("lead_receipt");
-      if (url.searchParams.get("lead") !== "success" || !receipt) return;
-
-      const response = await fetch("/api/lead-receipt", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({ receipt }),
-      }).catch(() => null);
-      if (!response?.ok || cancelled) return;
-
-      const proof = (await response.json().catch(() => null)) as {
-        ok?: boolean;
-        requestId?: string;
-        state?: string;
-      } | null;
-      if (
-        proof?.ok !== true ||
-        proof.state !== "success" ||
-        typeof proof.requestId !== "string"
-      ) {
-        return;
-      }
-
+    // The initial document verified the receipt before rendering. Dispatch
+    // without waiting for a second round trip that navigation could cancel.
+    if (verifiedRequestId) {
       const tracked = trackLeadConversion({
-        requestId: proof.requestId,
-        snapDedupId: `rv_snap_${proof.requestId}`,
+        requestId: verifiedRequestId,
+        snapDedupId: `rv_snap_${verifiedRequestId}`,
         formType: "redirect_form",
         source: "Lead form redirect",
-        path: url.pathname,
+        path: window.location.pathname,
       });
       if (tracked) {
         window.dataLayer = window.dataLayer || [];
@@ -76,18 +56,12 @@ export function LeadConversionTracker() {
           form_name: "booking",
         });
       }
-
-      url.searchParams.delete("lead_receipt");
-      window.history.replaceState({}, "", url);
-    };
-
-    void verifyRedirectedLead();
+    }
 
     return () => {
-      cancelled = true;
       document.removeEventListener("click", handleContactClick, true);
     };
-  }, []);
+  }, [verifiedRequestId]);
 
   return null;
 }

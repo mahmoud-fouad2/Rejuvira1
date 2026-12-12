@@ -70,8 +70,11 @@ function middleware() {
 
 test("a public click response cannot leak visitor attribution through shared caching", () => {
   const run = middleware();
+  const receipt = run("https://rejuvera.sa/p/test?lead=success&lead_receipt=private");
+  assert.match(receipt.headers.get("cache-control")!, /private, no-store/);
+  assert.match(receipt.headers.get("x-robots-tag")!, /noindex/);
   const response = run(
-    "https://rejuvera.sa/?ScCid=7b3a7917-a82a-47e8-9728-e1b3b045abb2",
+    "https://rejuvera.sa/?SCCID=7b3a7917-a82a-47e8-9728-e1b3b045abb2",
   );
   assert.match(
     response.headers.get("set-cookie")!,

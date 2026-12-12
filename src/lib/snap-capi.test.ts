@@ -16,7 +16,7 @@ test("v3 event is generic, has top-level dedup ID, and allowlists matching signa
   const request = new Request("https://rejuvera.sa/api/leads", {
     headers: {
       referer:
-        "https://rejuvera.sa/p/private-medical-service?phone=0550000000&ScCid=snap-click-1",
+        "https://rejuvera.sa/p/private-medical-service?phone=0550000000&ScCid=7b3a7917-a82a-47e8-9728-e1b3b045abb2",
       cookie: "auth=do-not-forward; _scid=snap-cookie-1; patient=private",
       "user-agent": "Test Browser",
     },
@@ -38,7 +38,7 @@ test("v3 event is generic, has top-level dedup ID, and allowlists matching signa
     user_data: {
       client_ip_address: "192.0.2.1",
       client_user_agent: "Test Browser",
-      sc_click_id: "snap-click-1",
+      sc_click_id: "7b3a7917-a82a-47e8-9728-e1b3b045abb2",
       sc_cookie1: "snap-cookie-1",
     },
   });
@@ -87,11 +87,15 @@ test("a booking after navigation retains the session ad click, with a current cl
         headers: {
           ...headers,
           "x-rejuvera-current-url":
-            "https://rejuvera.sa/contact?ScCid=new-click",
+            "https://rejuvera.sa/contact?sccid=7b3a7917-a82a-47e8-9728-e1b3b045abb3",
         },
       }),
     ).clickId,
-    "new-click",
+    "7b3a7917-a82a-47e8-9728-e1b3b045abb3",
+  );
+  assert.equal(
+    getSnapRequestSignals(new Request("https://rejuvera.sa/api/contact?ScCid=0500000000", { headers })).clickId,
+    click,
   );
 });
 
@@ -255,7 +259,7 @@ test("native browser SIGN_UP fires once with the same server event ID and no pat
       "track",
       REJUVERA_SNAP_PIXEL_ID,
       "SIGN_UP",
-      { client_dedup_id: "rv_snap_saved-1" },
+      { client_dedup_id: "rv_snap_saved-1", sign_up_method: "web_form", success: true },
     ]),
   );
   assert.equal(

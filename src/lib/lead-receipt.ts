@@ -12,6 +12,18 @@ type LeadReceiptPayload = {
 
 const DEFAULT_TTL_SECONDS = 15 * 60;
 
+/** Only a signed successful native form redirect can trigger browser tracking. */
+export function verifiedRedirectRequestId(
+  requestUrl: string | null,
+  options: { now?: number; secret?: string } = {},
+) {
+  if (!requestUrl || !URL.canParse(requestUrl)) return null;
+  const params = new URL(requestUrl).searchParams;
+  if (params.get("lead") !== "success") return null;
+  const receipt = verifyLeadReceipt(params.get("lead_receipt"), options);
+  return receipt?.state === "success" ? receipt.requestId : null;
+}
+
 function getReceiptSecret(explicitSecret?: string) {
   return (
     explicitSecret?.trim() ||

@@ -1,10 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { createLeadReceipt, verifyLeadReceipt } from "./lead-receipt.ts";
+import { createLeadReceipt, verifiedRedirectRequestId, verifyLeadReceipt } from "./lead-receipt.ts";
 
 const secret = "test-secret-that-is-long-enough-for-hmac";
 const now = Date.UTC(2026, 9, 4, 12, 0, 0);
+
+test("only a valid successful redirect supplies a conversion ID during rendering", () => {
+  const saved = createLeadReceipt("saved", "success", { secret, now });
+  const duplicate = createLeadReceipt("saved", "duplicate", { secret, now });
+  const url = "https://rejuvera.sa/p/test?lead=success&lead_receipt=";
+  assert.equal(verifiedRedirectRequestId(url + saved, { secret, now }), "saved");
+  for (const invalid of [url, url + duplicate, url + saved + "x", url.replace("success", "error") + saved]) {
+    assert.equal(verifiedRedirectRequestId(invalid, { secret, now }), null);
+  }
+  assert.equal(verifiedRedirectRequestId(url + saved, { secret, now: now + 901_000 }), null);
+});
 
 test("lead receipt proves a saved request without exposing PII", () => {
   const token = createLeadReceipt("lead_123", "success", { secret, now });

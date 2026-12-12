@@ -11,6 +11,7 @@ import { PageViewTracker } from "@/components/layout/PageViewTracker";
 import { ExternalIntegrations } from "@/components/layout/ExternalIntegrations";
 import { normalizeIntegrationSnippets } from "@/lib/integration-snippets";
 import { LeadConversionTracker } from "@/components/layout/LeadConversionTracker";
+import { verifiedRedirectRequestId } from "@/lib/lead-receipt";
 import { CustomCursor } from "@/components/ui/new/CustomCursor";
 import { getRuntimeSettings } from "@/lib/content-repository";
 import { pageLanguage } from "@/lib/page-language";
@@ -171,11 +172,15 @@ export default async function RootLayout({
     pathname.startsWith("/login") ||
     pathname.startsWith("/forbidden") ||
     pathname.startsWith("/api");
+  const allowTracking =
+    !isAdminOrAuth &&
+    !pathname.startsWith("/patient-login") &&
+    !pathname.startsWith("/portal");
   const isLandingPage = pathname.startsWith("/p/");
   const showMaintenance =
     Boolean(runtimeSettings.ops.maintenanceMode) && !isAdminOrAuth;
   const googleTagConfig =
-    runtimeSettings.integrations.googleTagEnabled && !isAdminOrAuth
+    runtimeSettings.integrations.googleTagEnabled && allowTracking
       ? normalizeGoogleTagConfig(runtimeSettings.integrations.googleTagUrl)
       : null;
   const localBusinessLd = buildLocalBusinessJsonLd({
@@ -208,6 +213,14 @@ export default async function RootLayout({
         <RouteStyles forceFullStyles={showMaintenance} />
         {/* IBM Plex Arabic is loaded locally through next/font. */}
 
+        {allowTracking && url?.includes("lead_receipt") ? (
+          <script
+            nonce={nonce}
+            dangerouslySetInnerHTML={{
+              __html: `(function(){var u=new URL(location.href);u.searchParams.delete("lead_receipt");history.replaceState(history.state,"",u);})();`,
+            }}
+          />
+        ) : null}
         {!isAdminOrAuth && !pathname.startsWith("/portal") ? (
           <script
             id="rejuvera-reload-scroll"
@@ -274,7 +287,7 @@ export default async function RootLayout({
             }}
           />
         ) : null}
-        {!isAdminOrAuth && process.env.OPENAI_ADS_CAPI_ENABLED === "1" ? (
+        {allowTracking && process.env.OPENAI_ADS_CAPI_ENABLED === "1" ? (
           <Script
             id="rejuvera-openai-ads-attribution"
             strategy="afterInteractive"
@@ -306,7 +319,11 @@ export default async function RootLayout({
           initialLang={initialLang}
           initialHasEnglish={hasEnglish}
         >
-          <LeadConversionTracker />
+          {allowTracking ? (
+            <LeadConversionTracker
+              verifiedRequestId={verifiedRedirectRequestId(url)}
+            />
+          ) : null}
           {showMaintenance ? (
             <MaintenanceOverlay
               brandName={runtimeSettings.brand.siteName}
@@ -321,8 +338,8 @@ export default async function RootLayout({
           {/* Decorative animation must not compete with the booking form. */}
           {!isLandingPage ? <CustomCursor /> : null}
           {!isLandingPage ? <PageLoader /> : null}
-          {!isAdminOrAuth ? <PageViewTracker /> : null}
-          {!isAdminOrAuth ? (
+          {allowTracking ? <PageViewTracker /> : null}
+          {allowTracking ? (
             <Script
               id="rejuvera-utm-hidden-fields"
               strategy="afterInteractive"
@@ -333,7 +350,7 @@ export default async function RootLayout({
             />
           ) : null}
           {children}
-          {!isAdminOrAuth ? (
+          {allowTracking ? (
             <ExternalIntegrations
               nonce={nonce}
               chatbaseEnabled={

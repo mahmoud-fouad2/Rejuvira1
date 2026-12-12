@@ -65,7 +65,7 @@ function harness() {
   };
 }
 
-function contactClickHarness() {
+function contactClickHarness(verifiedRequestId: string | null = null) {
   const h = harness();
   let clickListener: ((event: { target: unknown }) => void) | undefined;
   type Anchor = { href: string; dataset: { googleAdsPhoneCta?: string } };
@@ -121,7 +121,11 @@ function contactClickHarness() {
     return exports;
   };
   const tracker = load("../components/layout/LeadConversionTracker.tsx");
-  (tracker.LeadConversionTracker as () => null)();
+  const mount = tracker.LeadConversionTracker as (props: {
+    verifiedRequestId: string | null;
+  }) => null;
+  mount({ verifiedRequestId });
+  if (verifiedRequestId) mount({ verifiedRequestId });
   const component = load("../components/contact/PhoneCallLink.tsx");
   const PhoneCallLink = component.PhoneCallLink as (props: {
     href: string;
@@ -153,6 +157,14 @@ function contactClickHarness() {
   };
   return { ...h, link, click };
 }
+
+test("a server-verified redirect tracks once even if hydration replays the effect", () => {
+  const h = contactClickHarness("saved_1");
+  assert.deepEqual(h.calls.filter(({ sdk }) => sdk === "snap"), [
+    { sdk: "snap", args: ["rv_snap_saved_1"] },
+  ]);
+  assert.equal(h.window.dataLayer.filter(({ event }) => event === "form_success").length, 1);
+});
 
 for (const componentLink of [true, false]) {
   test(`${componentLink ? "PhoneCallLink" : "HTML tel link"} sends one contact event and one Ads conversion`, () => {

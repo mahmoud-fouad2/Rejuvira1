@@ -25,6 +25,16 @@ export function getStoredSnapClickId(headers: Headers) {
   return cleanSnapClickId(readCookie(headers));
 }
 
+/** Match the Pixel SDK's case-insensitive ScCid lookup on landing and submit. */
+export function snapClickIdFromUrl(url: URL) {
+  for (const [key, value] of url.searchParams) {
+    if (key.toLowerCase() !== "sccid") continue;
+    const id = cleanSnapClickId(value);
+    if (id) return id;
+  }
+  return undefined;
+}
+
 /** Return a narrowly scoped Set-Cookie only on a real public landing request. */
 export function snapClickCookieForRequest(
   request: Request,
@@ -48,7 +58,7 @@ export function snapClickCookieForRequest(
     request.headers.get("sec-purpose")?.includes("prefetch")
   )
     return;
-  const clickId = cleanSnapClickId(url.searchParams.get("ScCid"));
+  const clickId = snapClickIdFromUrl(url);
   if (!clickId || clickId === prior) return;
   // No Max-Age/Expires: the attribution lasts for this browser session only.
   return `${SNAP_CLICK_COOKIE}=${clickId}; Path=/; HttpOnly; Secure; SameSite=Lax`;
