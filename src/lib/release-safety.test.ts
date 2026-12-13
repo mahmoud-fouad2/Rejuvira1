@@ -5,6 +5,7 @@ import vm from "node:vm";
 import ts from "typescript";
 import { z } from "zod";
 import * as generalInquiry from "./general-inquiry.ts";
+import * as specialistContent from "./specialist-content.ts";
 import * as intakeGuard from "./lead-intake-guard.ts";
 import * as saudiPhone from "./saudi-phone.ts";
 import * as requestTracking from "./request-tracking.ts";
@@ -577,6 +578,8 @@ for (const kind of ["services", "doctors"]) {
       "contact/PhoneCallLink",
     ])
       modules[`@/components/${name}`] = {};
+    modules["@/lib/specialist-content"] = specialistContent;
+    modules["./specialist.css"] = {};
     const page = productionModule(`../app/${kind}/[slug]/page.tsx`, modules);
     const props = {
       params: Promise.resolve({ slug: record.slug }),

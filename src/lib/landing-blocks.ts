@@ -11,7 +11,11 @@ import { LOAI_ALSALMI } from "./landing-doctors.ts";
 type Pair = readonly [string, string];
 
 export const escapeAttr = (value: string) =>
-  value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 
 /** The page's single CMS lead form, verbatim; null for any other layout. */
 export function extractLeadForm(html: string): string | null {
@@ -255,3 +259,26 @@ export const searchGuide = (id: string, content: string) =>
 
 export const stickyBar = (whatsapp: string) =>
   `<nav class="fl-sticky" aria-label="التواصل السريع"><div><a href="#consultation-form">احجز استشارتك</a><a href="${CLINIC_PHONE_TEL}">اتصال مباشر</a><a href="${whatsapp}" target="_blank" rel="noopener noreferrer">واتساب</a></div></nav>`;
+
+type Choice = readonly [string, string];
+
+export function consultationOptions(
+  form: string,
+  choices: readonly Choice[],
+  prompt: string,
+) {
+  // The CMS owns the form, input names, validation, privacy and attribution fields.
+  return form.replace(
+    /(<select\b[^>]*\bname=["']serviceSlug["'][^>]*>)[\s\S]*?(<\/select>)/i,
+    (_match, open: string, close: string) =>
+      open +
+      `<option value="" disabled selected>${escapeAttr(prompt)}</option>` +
+      choices
+        .map(
+          ([slug, label]) =>
+            `<option value="${escapeAttr(slug)}">${escapeAttr(label)}</option>`,
+        )
+        .join("") +
+      close,
+  );
+}

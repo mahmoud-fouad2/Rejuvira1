@@ -74,6 +74,8 @@ export const NAJWA_BATARFI = {
   focus: "رعاية متخصصة في التجميل النسائي بتقييم واضح ومباشر",
 };
 
+export const SAHAM_FELLOWSHIP =
+  "الزمالة الكورية في جراحة الترميم المجهري وجراحة الوذمات";
 export const SAHAM_ARFAJ = {
   name: "د. سهام العرفج",
   title: "استشارية جراحة التجميل والترميم",
@@ -81,6 +83,5 @@ export const SAHAM_ARFAJ = {
   profile: "/doctors/saham-arfaj",
   // Text and figure as published on the CMS body-contouring page.
   experience: "15+ سنة خبرة",
-  summary:
-    "تخطيط متكامل للجراحات التجميلية مع اهتمام بالخصوصية والتناسق والمتابعة بعد الإجراء.",
+  summary: `حاصلة على ${SAHAM_FELLOWSHIP}.`,
 };

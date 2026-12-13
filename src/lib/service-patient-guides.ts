@@ -38,9 +38,50 @@ const aad = (path: string, nameAr: string, nameEn: string) => ({
   titleEn: `American Academy of Dermatology: ${nameEn}`,
 });
 
-// Educational summaries checked against the linked primary sources on 2026-10-04.
+// Educational summaries based on the linked sources. Lipoedema added 2026-12-13.
 // These are not individualized plans or a claim of review by a clinic physician.
 export const patientGuides: readonly PatientGuide[] = [
+  {
+    slugs: ["lipedema-treatment"],
+    titleAr: "تقييم الليبوديما في الرياض ومناقشة العلاج",
+    titleEn: "Lipoedema assessment and treatment in Riyadh",
+    summaryAr:
+      "قد تظهر الوذمة الشحمية في الساقين أو الذراعين على الجانبين، مع ألم أو سهولة ظهور الكدمات. يساعد الفحص على تمييزها عن الوذمة اللمفية وتحديد الخيارات المناسبة لكل حالة.",
+    summaryEn:
+      "Lipoedema can affect both legs or arms and cause tenderness or easy bruising. An examination helps distinguish it from lymphoedema and guides treatment.",
+    questions: [
+      {
+        questionAr: "ما الخيارات التي يمكن مناقشتها قبل الجراحة؟",
+        answerAr:
+          "قد تشمل الرعاية نشاطًا يناسب قدرتك وعناية بالجلد وملابس ضاغطة يحدّدها مختص. يعتمد الاختيار على الأعراض ومدى تأثيرها على الحركة.",
+        questionEn: "What can I discuss before considering surgery?",
+        answerEn:
+          "Options include tailored activity, skin care and professionally fitted compression garments. Your symptoms and how they affect movement guide the choice.",
+      },
+      {
+        questionAr: "هل ألم الساقين وحده يكفي لتشخيص الليبوديما؟",
+        answerAr:
+          "لألم الساقين أسباب متعددة. يراجع الطبيب بداية الأعراض وتوزيعها ووجود تورم أو كدمات ثم يحدّد ما إذا كانت هناك حاجة إلى فحوص أخرى.",
+        questionEn: "Does leg pain alone indicate lipoedema?",
+        answerEn:
+          "Leg pain has many causes. A clinician reviews the timing, pattern, swelling and bruising to determine whether further assessment is needed.",
+      },
+    ],
+    sources: [
+      {
+        url: "https://www.nhs.uk/conditions/lipoedema/",
+        titleAr: "هيئة الخدمات الصحية البريطانية – الوذمة الشحمية",
+        titleEn: "NHS – Lipoedema",
+      },
+      {
+        url: "https://www.nhs.uk/conditions/lymphoedema/",
+        titleAr: "هيئة الخدمات الصحية البريطانية – الوذمة اللمفية",
+        titleEn: "NHS – Lymphoedema",
+      },
+    ],
+    relatedSlugs: [],
+    articleSlugs: [],
+  },
   {
     slugs: ["face-neck-lift", "facelift-surgery"],
     titleAr: "شد الوجه والرقبة: الفرق بين الترهل وفقدان الامتلاء",

@@ -1,0 +1,48 @@
+[data-specialist] .rv-doctor-hero-summary,
+[data-specialist] .rv-doctor-bio,
+.rv-specialist-guide p {
+  line-height: 2;
+  text-wrap: pretty;
+}
+[data-specialist] .rv-doctor-hero-name {
+  line-height: 1.32;
+  text-wrap: balance;
+}
+.rv-specialist-guide {
+  border-block: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  padding-block: clamp(1.65rem, 4vw, 3.4rem);
+}
+.rv-specialist-guide h2 {
+  font-size: clamp(1.5rem, 3vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.5;
+}
+.rv-specialist-guide > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(1.4rem, 5vw, 4rem);
+  margin-block: 1.6rem;
+}
+.rv-specialist-guide h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 0.45rem;
+}
+.rv-specialist-guide a {
+  display: inline-block;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
+  padding-block: 0.5rem;
+}
+@media (max-width: 720px) {
+  .rv-specialist-guide > div {
+    grid-template-columns: 1fr;
+  }
+  [data-specialist] .rv-doctor-hero-photo {
+    max-height: 360px;
+  }
+  [data-specialist] .rv-doctor-hero-body {
+    min-width: 0;
+  }
+}

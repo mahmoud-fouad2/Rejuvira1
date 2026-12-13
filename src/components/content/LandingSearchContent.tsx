@@ -1,3 +1,4 @@
+import { specialistFor } from "@/lib/specialist-content";
 import {
   LANDING_SEARCH_RELEASE,
   landingSearchProfile,
@@ -12,6 +13,13 @@ export function LandingSearchContent({
 }) {
   const profile = landingSearchProfile(slug, seoSlug);
   if (!profile) return null;
+  const specialist =
+    slug === "dr-saham-arfaj"
+      ? specialistFor("saham-arfaj")
+      : ["facelift-riyadh", "lp-face-neck-lift"].includes(slug)
+        ? specialistFor("loai-alsalmi")
+        : undefined;
+  const edema = slug === "lipedema" || slug === "lipedema-riyadh";
   return (
     <section
       className="rv-search-guide"
@@ -35,6 +43,16 @@ export function LandingSearchContent({
           </details>
         ))}
       </div>
+      {(specialist || edema) && (
+        <div className="rv-guide-actions">
+          <a href="#consultation-form">طلب موعد في ريجوفيرا</a>
+          <a href={specialist?.profile ?? "/services/lipedema-treatment"}>
+            {specialist
+              ? "الملف الطبي · " + specialist.name
+              : "عن علاج الوذمة الشحمية"}
+          </a>
+        </div>
+      )}
     </section>
   );
 }

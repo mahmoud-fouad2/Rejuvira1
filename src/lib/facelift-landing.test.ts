@@ -17,11 +17,19 @@ const form = `<form class="rvx-form" data-rejuvera-guard="1" action="/api/leads"
 const gallery = `<section><h2>أمثلة توضيحية قبل وبعد</h2>${[1, 2, 3, 4, 5, 6].map((n) => `<img src="/gallery/case-${n}.webp" alt="case ${n}">`).join("")}</section>`;
 const source = `<div id="rvx-page"><style>.rvx-hero{padding:90px}</style>${form}${gallery}<section id="landing-guide-facelift-riyadh">Repeated content</section></div>`;
 
-/** The form keeps every tag, attribute, field and hidden input; only its words are polished. */
+/** Keep the form structure and hidden fields while narrowing the visible service options. */
 function assertFormPolished(result: string) {
   const actual = result.match(/<form\b[\s\S]*?<\/form>/g)!;
   assert.equal(actual.length, 1);
-  assert.equal(formSkeleton(actual[0]!), formSkeleton(form));
+  const withoutOptions = (html: string) =>
+    html.replace(/<option\b[^>]*>[\s\S]*?<\/option>/g, "");
+  assert.equal(
+    formSkeleton(withoutOptions(actual[0]!)),
+    formSkeleton(withoutOptions(form)),
+  );
+  assert.match(actual[0]!, /value="neck-lift-surgery"/);
+  assert.match(actual[0]!, /value="face-neck-lift"/);
+  assert.doesNotMatch(actual[0]!, /blepharoplasty|brow-lift/);
   assert.match(
     actual[0]!,
     /<button type="submit">تنسيق استشارتك الخاصة مع د\. لؤي ←<\/button>/,
@@ -31,7 +39,7 @@ function assertFormPolished(result: string) {
   assert.ok(actual[0]!.includes('<a href="/privacy">سياسة الخصوصية</a>'));
 }
 
-test("the form keeps every field and hidden attribution; only the button and paperwork notice are polished", () => {
+test("the form keeps every field and hidden attribution; specialist choices replace unrelated procedures", () => {
   const result = improveFaceliftLanding(source, "facelift-riyadh");
   assertFormPolished(result);
   const actual = result.match(/<form\b[\s\S]*?<\/form>/g)![0]!;
@@ -181,7 +189,7 @@ test("high-intent search language is present in warm, aspirational wording", () 
     "قبل وبعد",
     "كم سعر الفيس لفت",
     "بدون جراحة",
-    "إطلالة متجددة",
+    "المخاطر والبدائل",
     "احجز موعدك مع د. لؤي",
     "تنسيق استشارتك الخاصة",
   ])

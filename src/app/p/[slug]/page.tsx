@@ -42,7 +42,10 @@ import {
   landingArticleClass,
 } from "@/lib/focused-landing";
 import { publicEditorialCopy } from "@/lib/public-editorial-copy";
+import { LIPEDEMA_COVER } from "@/lib/specialist-content";
+import { SAHAM_ARFAJ, LOAI_ALSALMI } from "@/lib/landing-doctors";
 import "./facelift.css";
+import "./specialty.css";
 import "./search-content.css";
 import "./whatsapp-cta.css";
 
@@ -57,6 +60,14 @@ function readBuilderBoolean(html: string, attr: "header" | "footer") {
 function readPageLayout(html: string) {
   const match = html.match(/data-layout="(theme|full|blank|canvas|custom)"/);
   return match?.[1] ?? "theme";
+}
+
+function campaignImage(slug: string) {
+  if (slug === "lipedema-riyadh" || slug === "lipedema") return LIPEDEMA_COVER;
+  if (slug === "dr-saham-arfaj") return SAHAM_ARFAJ.photo;
+  if (slug === "facelift-riyadh" || slug === "lp-face-neck-lift")
+    return LOAI_ALSALMI.photo;
+  return undefined;
 }
 
 function absoluteMediaUrl(value?: string | null) {
@@ -85,8 +96,15 @@ export async function generateMetadata({
   const canonicalUrl = `${getSiteUrl()}/p/${canonicalSlug}`;
   const ogTitle = title;
   const ogDescription = description;
-  const ogImage = absoluteMediaUrl(page.ogImage);
-  const keywords = [...new Set([...seo.keywords, ...page.keywords])];
+  const ogImage = absoluteMediaUrl(
+    campaignImage(canonicalSlug) ?? page.ogImage,
+  );
+  const keywords = [
+    ...new Set([
+      ...seo.keywords,
+      ...(campaignImage(canonicalSlug) ? [] : page.keywords),
+    ]),
+  ];
   return {
     metadataBase: new URL(getSiteUrl()),
     title: { absolute: title },
@@ -114,7 +132,7 @@ export async function generateMetadata({
       "geo.placename": "Riyadh",
       "geo.position": "24.7225835;46.6527524",
       ICBM: "24.7225835, 46.6527524",
-      ...(page.hashtags.length
+      ...(!campaignImage(canonicalSlug) && page.hashtags.length
         ? { "article:tag": page.hashtags.join(", ") }
         : {}),
     },
@@ -150,15 +168,22 @@ export default async function CustomPage({
   const repairedHtml = repairCustomPageMediaUrls(
     publicEditorialCopy(
       stripCustomPageEditorState(
-        improveFocusedLanding(page.htmlContent, slug, team),
+        improveFocusedLanding(
+          page.htmlContent,
+          campaignImage(page.seoSlug || page.slug)
+            ? page.seoSlug || page.slug
+            : slug,
+          team,
+        ),
       ),
     ),
   );
   const isFocusedFacelift = isFocusedFaceliftHtml(repairedHtml);
   const isFocusedLanding = isFocusedLandingHtml(repairedHtml);
-  const hasRouteStyles = slug === "facelift-riyadh"
-    ? isFocusedFacelift && !showHeader && !showFooter
-    : isFocusedLanding;
+  const hasRouteStyles =
+    slug === "facelift-riyadh"
+      ? isFocusedFacelift && !showHeader && !showFooter
+      : isFocusedLanding;
   // PageSpeed identifies this visible logo as the facelift LCP image.
   // Discover it in the document head, without delaying form/tracking scripts.
   if (isFocusedLanding) {
@@ -192,7 +217,7 @@ export default async function CustomPage({
     title: seo.title,
     description: seo.description,
     canonicalUrl,
-    image: absoluteMediaUrl(page.ogImage),
+    image: absoluteMediaUrl(campaignImage(canonicalSlug) ?? page.ogImage),
   });
   const semanticTitle = seo.title.split("|")[0]?.trim() || page.titleAr;
   const phoneDigits = LANDING_PAGE_PHONE_DISPLAY;
@@ -207,7 +232,8 @@ export default async function CustomPage({
 
   return (
     <>
-      {!needsFullSiteStyles(`/p/${slug}`) && (!hasRouteStyles || fallbackWhatsapp) ? (
+      {!needsFullSiteStyles(`/p/${slug}`) &&
+      (!hasRouteStyles || fallbackWhatsapp) ? (
         <RouteStyles forceFullStyles />
       ) : null}
       <script

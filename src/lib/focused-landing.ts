@@ -1,3 +1,4 @@
+import { improveEdemaLanding } from "./edema-landing.ts";
 import { improveBodyContouringLanding } from "./body-contouring-landing.ts";
 import { improveBookingLanding } from "./booking-landing.ts";
 import { improveBreastSurgeryLanding } from "./breast-surgery-landing.ts";
@@ -16,6 +17,7 @@ export function improveFocusedLanding(
   team?: readonly TeamMember[],
 ): string {
   const focused = [
+    improveEdemaLanding,
     improveFaceliftLanding,
     improveBodyContouringLanding,
     improveBookingLanding,

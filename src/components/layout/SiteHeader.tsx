@@ -59,8 +59,12 @@ function MenuIcon() {
 }
 
 export async function SiteHeader({
+  booking,
   phoneOverride,
 }: {
+  booking?:
+    | { services: ReturnType<typeof bookingServiceOptions>; source: string }
+    | undefined;
   phoneOverride?: string;
 } = {}) {
   const [runtimeSettings, services, doctors, devices, headerStore] =
@@ -88,7 +92,8 @@ export async function SiteHeader({
   const publishedDevices = devices.filter(
     (device) => device.status === ContentStatus.PUBLISHED,
   );
-  const bookingServices = bookingServiceOptions(publishedServices);
+  const bookingServices =
+    booking?.services ?? bookingServiceOptions(publishedServices);
   const menuContent = megaMenuContent({
     services: publishedServices,
     doctors: publishedDoctors,
@@ -199,6 +204,7 @@ export async function SiteHeader({
           <div className="rv-nav-actions">
             <BookingModal
               services={bookingServices}
+              source={booking?.source ?? "Header booking modal"}
               recaptchaSiteKey={getPublicSiteKey()}
             />
             <ThemeToggle />
@@ -208,6 +214,7 @@ export async function SiteHeader({
           <div className="rv-mobile-inline-actions">
             <BookingModal
               services={bookingServices}
+              source={booking?.source ?? "Header booking modal"}
               recaptchaSiteKey={getPublicSiteKey()}
               compactLabel
             />

@@ -1,3 +1,5 @@
+import type { Route } from "next";
+import { appointmentFor, relatedDoctorSlugs } from "@/lib/specialist-content";
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -59,8 +61,11 @@ export async function generateMetadata({
   const hasEnglish = hasEnglishServiceContent(service);
   const english = hasEnglish && (await searchParams).lang === "en";
   const canonicalUrl = english ? `${arUrl}?lang=en` : arUrl;
-  const title = english ? seo.titleEn : seo.titleAr;
-  const description = english ? seo.descriptionEn : seo.descriptionAr;
+  const appointment = appointmentFor(service.slug);
+  const title = english ? seo.titleEn : (appointment?.title ?? seo.titleAr);
+  const description = english
+    ? seo.descriptionEn
+    : (appointment?.excerpt ?? seo.descriptionAr);
 
   return {
     title: { absolute: title },
@@ -78,7 +83,7 @@ export async function generateMetadata({
       ...(service.keywordsEn ?? []),
       ...(coreSeo?.keywordsAr ?? []),
       ...(coreSeo?.keywordsEn ?? []),
-      ...service.doctorSlugs,
+      ...(appointment ? [] : relatedDoctorSlugs(service)),
       ...service.deviceSlugs,
     ].filter(Boolean),
     openGraph: {
@@ -148,7 +153,8 @@ export default async function ServiceDetailPage({
     }
   }
 
-  const doctorSlugSet = new Set(service.doctorSlugs);
+  const appointment = appointmentFor(service.slug);
+  const doctorSlugSet = relatedDoctorSlugs(service);
   const deviceSlugSet = new Set(service.deviceSlugs);
   const relatedDoctors = doctors.filter(
     (doctor) =>
@@ -162,6 +168,10 @@ export default async function ServiceDetailPage({
   );
   const english =
     hasEnglishServiceContent(service) && (await searchParams).lang === "en";
+  const bookingHref =
+    !english && appointment
+      ? (`${appointment.page}#consultation-form` as Route)
+      : "/contact";
   const serviceUrl = `${getSiteUrl()}/services/${service.slug}${english ? "?lang=en" : ""}`;
   const published = service.status === ContentStatus.PUBLISHED;
   const benefits = english ? (service.benefitsEn ?? []) : service.benefits;
@@ -171,7 +181,9 @@ export default async function ServiceDetailPage({
     "@type": "MedicalWebPage",
     "@id": `${serviceUrl}#webpage`,
     name: english ? service.nameEn : service.name,
-    description: english ? service.descriptionEn : service.description,
+    description: english
+      ? service.descriptionEn
+      : (appointment?.description ?? service.description),
     image: service.coverImageUrl,
     url: serviceUrl,
     inLanguage: english ? "en" : "ar",
@@ -237,7 +249,18 @@ export default async function ServiceDetailPage({
           __html: JSON.stringify(breadcrumbJsonLd),
         }}
       />
-      <SiteHeader />
+      <SiteHeader
+        booking={
+          appointment
+            ? {
+                services: [
+                  { id: service.id, slug: service.slug, name: service.name },
+                ],
+                source: `Service booking: ${service.name}`,
+              }
+            : undefined
+        }
+      />
       <main
         lang={english ? "en" : "ar"}
         dir={english ? "ltr" : "rtl"}
@@ -264,7 +287,11 @@ export default async function ServiceDetailPage({
               )}
             </h1>
             <p className="text-ink-soft mt-6 text-lg leading-8">
-              {!english && <span className="lang-ar">{service.excerpt}</span>}
+              {!english && (
+                <span className="lang-ar">
+                  {appointment?.excerpt ?? service.excerpt}
+                </span>
+              )}
               {english && (
                 <span className="lang-en">
                   {service.excerptEn ?? service.excerpt}
@@ -310,7 +337,7 @@ export default async function ServiceDetailPage({
             </div>
 
             <div className="mt-10 flex flex-wrap gap-4">
-              <Link href="/contact" className="btn-primary">
+              <Link href={bookingHref} className="btn-primary">
                 {!english && (
                   <span className="lang-ar">احجزي استشارة لهذه الخدمة</span>
                 )}
@@ -355,7 +382,9 @@ export default async function ServiceDetailPage({
             </h2>
             <p className="text-ink-soft mt-5 text-base leading-8">
               {!english && (
-                <span className="lang-ar">{service.description}</span>
+                <span className="lang-ar">
+                  {appointment?.description ?? service.description}
+                </span>
               )}
               {english && (
                 <span className="lang-en">
@@ -509,7 +538,7 @@ export default async function ServiceDetailPage({
         whatsappNumber={
           runtimeSettings.contact.whatsapp || runtimeSettings.contact.phone
         }
-        bookingHref="/contact"
+        bookingHref={bookingHref}
         whatsappMessage={`مرحباً ريجوفيرا، أود حجز استشارة لخدمة ${service.name}.`}
       />
       <SiteFooter />

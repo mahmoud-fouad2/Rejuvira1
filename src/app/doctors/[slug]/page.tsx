@@ -20,7 +20,8 @@ import {
   getRuntimeSettings,
   getServices,
 } from "@/lib/content-repository";
-import { coreSearchKeywords } from "@/lib/core-search";
+import { specialistFor, specialistServices } from "@/lib/specialist-content";
+import "./specialist.css";
 import { ContentStatus } from "@/lib/prisma-enums";
 import { auth } from "@/auth";
 import { canAccessAdminRoute } from "@/lib/admin-permissions";
@@ -54,19 +55,12 @@ export async function generateMetadata({
   }
 
   const canonicalUrl = `${getSiteUrl()}/doctors/${doctor.slug}`;
-  const isLoai = doctor.slug === "loai-alsalmi";
-  const titleAr = isLoai
-    ? "د. لؤي السالمي | شد الوجه والرقبة وجراحة التجميل بالرياض"
-    : `${doctor.name} | ${doctor.specialty}`;
-  const titleEn = isLoai
-    ? "Dr. Loai Al-Salmi | Facelift, Neck Lift and Plastic Surgery Riyadh"
-    : `${doctor.nameEn ?? doctor.name} | ${doctor.specialtyEn ?? doctor.specialty}`;
-  const descriptionAr = isLoai
-    ? "الملف الطبي لد. لؤي السالمي استشاري جراحة التجميل والترميم في ريجوفيرا بالرياض، مع خدمات شد الوجه والرقبة وعلاج الوذمة الشحمية والتخطيط الجراحي المتخصص."
-    : doctor.summary;
-  const descriptionEn = isLoai
-    ? "Medical profile of Dr. Loai Al-Salmi, consultant plastic and reconstructive surgeon at Rejuvera Riyadh, with specialist assessment for facelift, neck lift, lipedema, and plastic surgery."
-    : (doctor.summaryEn ?? doctor.summary);
+  const specialist = specialistFor(doctor.slug);
+  const titleAr =
+    specialist?.headline ?? `${doctor.name} | ${doctor.specialty}`;
+  const titleEn = `${doctor.nameEn ?? doctor.name} | ${doctor.specialtyEn ?? doctor.specialty}`;
+  const descriptionAr = specialist?.summary ?? doctor.summary;
+  const descriptionEn = doctor.summaryEn ?? descriptionAr;
   const localized = localizedSeoValues({
     language: (await searchParams).lang === "en" ? "en" : "ar",
     titleAr,
@@ -91,7 +85,7 @@ export async function generateMetadata({
       "Rejuvera",
       "طبيب تجميل الرياض",
       "Aesthetic doctor Riyadh",
-      ...(isLoai ? coreSearchKeywords : []),
+      ...(specialist?.topics.map(([, label]) => label) ?? []),
     ],
     openGraph: {
       title,
@@ -102,13 +96,13 @@ export async function generateMetadata({
       ...(localized.alternateLocale
         ? { alternateLocale: localized.alternateLocale }
         : {}),
-      images: [doctor.coverImageUrl],
+      images: [specialist?.photo ?? doctor.coverImageUrl],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [doctor.coverImageUrl],
+      images: [specialist?.photo ?? doctor.coverImageUrl],
     },
     alternates: {
       canonical: localized.canonical,
@@ -202,20 +196,30 @@ export default async function DoctorDetailPage({
   }
 
   const doctorServiceSlugSet = new Set(doctor.serviceSlugs);
-  const relatedServices = services.filter(
-    (service) =>
-      service.status === ContentStatus.PUBLISHED &&
-      (doctorServiceSlugSet.has(service.slug) ||
-        service.doctorSlugs.includes(doctor.slug)),
+  const specialist = specialistFor(doctor.slug);
+  const published = services.filter(
+    (item) => item.status === ContentStatus.PUBLISHED,
   );
+  const selected = specialistServices(doctor.slug, published);
+  const bookingOptions = bookingServiceOptions(selected ?? published);
+  const relatedServices =
+    selected ??
+    services.filter(
+      (service) =>
+        service.status === ContentStatus.PUBLISHED &&
+        (doctorServiceSlugSet.has(service.slug) ||
+          service.doctorSlugs.includes(doctor.slug)),
+    );
   const relatedDeviceSlugs = new Set(
     relatedServices.flatMap((service) => service.deviceSlugs),
   );
-  const relatedDevices = devices.filter(
-    (device) =>
-      device.status === ContentStatus.PUBLISHED &&
-      relatedDeviceSlugs.has(device.slug),
-  );
+  const relatedDevices = specialist
+    ? []
+    : devices.filter(
+        (device) =>
+          device.status === ContentStatus.PUBLISHED &&
+          relatedDeviceSlugs.has(device.slug),
+      );
 
   const waHref = clinicWhatsappHref(
     runtimeSettings.contact.whatsapp || runtimeSettings.contact.phone,
@@ -230,8 +234,10 @@ export default async function DoctorDetailPage({
     "@type": "Physician",
     "@id": `${doctorUrl}#physician`,
     name: english ? doctor.nameEn : doctor.name,
-    description: english ? (doctor.summaryEn ?? doctor.bioEn) : doctor.summary,
-    image: doctor.photoUrl,
+    description: english
+      ? (doctor.summaryEn ?? doctor.bioEn)
+      : (specialist?.summary ?? doctor.summary),
+    image: specialist?.photo ?? doctor.photoUrl,
     medicalSpecialty: doctor.specialty,
     url: doctorUrl,
     availableLanguage: [...doctor.languages],
@@ -241,8 +247,8 @@ export default async function DoctorDetailPage({
       "@type": "City",
       name: "Riyadh",
     },
-    knowsAbout: relatedServices.map(
-      (service) => service.nameEn ?? service.name,
+    knowsAbout: relatedServices.map((service) =>
+      english ? (service.nameEn ?? service.name) : service.name,
     ),
     inLanguage: english ? "en" : "ar",
     worksFor: {
@@ -274,7 +280,16 @@ export default async function DoctorDetailPage({
     ],
   };
 
-  const sections = doctorProfileSections(doctor, english);
+  const sections =
+    specialist && !english
+      ? [
+          {
+            id: "education",
+            label: "المؤهلات والتدريب",
+            items: specialist.education,
+          },
+        ]
+      : doctorProfileSections(doctor, english);
 
   return (
     <div className="min-h-screen">
@@ -294,19 +309,29 @@ export default async function DoctorDetailPage({
           __html: JSON.stringify(breadcrumbJsonLd),
         }}
       />
-      <SiteHeader />
+      <SiteHeader
+        booking={
+          specialist
+            ? {
+                services: bookingOptions,
+                source: `Doctor profile booking: ${doctor.name}`,
+              }
+            : undefined
+        }
+      />
       <main
         lang={english ? "en" : "ar"}
         dir={english ? "ltr" : "rtl"}
         data-content-language={english ? "en" : "ar"}
         data-has-english={hasEnglishDoctorContent(doctor)}
+        data-specialist={specialist ? doctor.slug : undefined}
         className="rv-doctor-profile mx-auto flex w-full max-w-[var(--max-width)] flex-col gap-12 px-6 pt-14 pb-32 lg:gap-16 lg:px-10"
       >
         {/* ── HERO BAND ──────────────────────────────────── */}
         <section className="rv-doctor-hero">
           <div className="rv-doctor-hero-photo">
             <Image
-              src={doctor.photoUrl}
+              src={specialist?.photo ?? doctor.photoUrl}
               alt={doctor.name}
               fill
               sizes="(max-width: 1024px) 100vw, 36rem"
@@ -363,7 +388,11 @@ export default async function DoctorDetailPage({
               ) : null}
             </div>
             <p className="rv-doctor-hero-summary">
-              {!english && <span className="lang-ar">{doctor.summary}</span>}
+              {!english && (
+                <span className="lang-ar">
+                  {specialist?.summary ?? doctor.summary}
+                </span>
+              )}
               {english && (
                 <span className="lang-en">
                   {doctor.summaryEn ?? doctor.summary}
@@ -372,11 +401,7 @@ export default async function DoctorDetailPage({
             </p>
             <div className="rv-doctor-hero-cta">
               <BookingModal
-                services={bookingServiceOptions(
-                  services.filter(
-                    (item) => item.status === ContentStatus.PUBLISHED,
-                  ),
-                )}
+                services={bookingOptions}
                 recaptchaSiteKey={getPublicSiteKey()}
                 buttonClassName="rv-doctor-cta-primary"
                 labelAr="احجزي استشارة"
@@ -407,13 +432,18 @@ export default async function DoctorDetailPage({
         <section className="rv-doctor-block" aria-labelledby="rv-doctor-bio">
           <header className="rv-doctor-block-head">
             <p className="rv-doctor-block-eyebrow">
-              {!english && <span className="lang-ar">نبذة عن الطبيب</span>}
+              {!english && (
+                <span className="lang-ar">
+                  {specialist ? "داخل العيادة" : "نبذة عن الطبيب"}
+                </span>
+              )}
               {english && <span className="lang-en">About</span>}
             </p>
             <h2 id="rv-doctor-bio">
               {!english && (
                 <span className="lang-ar">
-                  منهج عملي يبدأ من تشخيص واضح وخطة مناسبة.
+                  {specialist?.heading ??
+                    "منهج عملي يبدأ من تشخيص واضح وخطة مناسبة."}
                 </span>
               )}
               {english && (
@@ -426,7 +456,9 @@ export default async function DoctorDetailPage({
           </header>
           <div className="rv-doctor-block-body">
             <p className="rv-doctor-bio-text">
-              {!english && <span className="lang-ar">{doctor.bio}</span>}
+              {!english && (
+                <span className="lang-ar">{specialist?.bio ?? doctor.bio}</span>
+              )}
               {english && (
                 <span
                   className="lang-en"
@@ -449,7 +481,9 @@ export default async function DoctorDetailPage({
               aria-labelledby={`rv-doctor-${section.id}`}
             >
               <header className="rv-doctor-block-head">
-                <p className="rv-doctor-block-eyebrow">{section.label}</p>
+                {!specialist && (
+                  <p className="rv-doctor-block-eyebrow">{section.label}</p>
+                )}
                 <h2 id={`rv-doctor-${section.id}`}>{section.label}</h2>
               </header>
               <ul className="rv-doctor-list">
@@ -478,7 +512,9 @@ export default async function DoctorDetailPage({
               <h2 id="rv-doctor-services">
                 {!english && (
                   <span className="lang-ar">
-                    خدمات يقدمها هذا الطبيب ضمن الخطة العلاجية.
+                    {specialist
+                      ? `استشارات مع ${doctor.name} في الرياض`
+                      : "خدمات يقدمها هذا الطبيب ضمن الخطة العلاجية."}
                   </span>
                 )}
                 {english && (
@@ -578,12 +614,29 @@ export default async function DoctorDetailPage({
         ) : null}
 
         {/* ── CLOSING CTA ───────────────────────────────── */}
+        {specialist && !english && (
+          <section className="rv-specialist-guide">
+            <h2>قبل موعدك مع {doctor.name}</h2>
+            <div>
+              {specialist.guide.map(([title, copy]) => (
+                <div key={title}>
+                  <h3>{title}</h3>
+                  <p>{copy}</p>
+                </div>
+              ))}
+            </div>
+            <Link href={specialist.page as Route}>
+              تفاصيل الاستشارة وطلب موعد مع {doctor.name} ←
+            </Link>
+          </section>
+        )}
         <section className="rv-doctor-close">
           <div>
             <h2>
               {!english && (
                 <span className="lang-ar">
-                  احجزي وقتًا مناسبًا مع {doctor.name}
+                  {specialist ? "حجز موعد مع" : "احجزي وقتًا مناسبًا مع"}{" "}
+                  {doctor.name}
                 </span>
               )}
               {english && (
@@ -593,8 +646,9 @@ export default async function DoctorDetailPage({
             <p>
               {!english && (
                 <span className="lang-ar">
-                  سيستقبل فريق المركز طلبك بسرّية مهنية ثم يحدد معك أقرب موعد
-                  عملي وفق الأولويات الطبية لحالتك.
+                  {specialist
+                    ? "يتواصل معك فريق ريجوفيرا لتوضيح رسوم الاستشارة وتنسيق الموعد في الرياض."
+                    : "سيستقبل فريق المركز طلبك بسرّية مهنية ثم يحدد معك أقرب موعد عملي وفق الأولويات الطبية لحالتك."}
                 </span>
               )}
               {english && (
@@ -607,11 +661,7 @@ export default async function DoctorDetailPage({
           </div>
           <div className="rv-doctor-close-cta">
             <BookingModal
-              services={bookingServiceOptions(
-                services.filter(
-                  (item) => item.status === ContentStatus.PUBLISHED,
-                ),
-              )}
+              services={bookingOptions}
               recaptchaSiteKey={getPublicSiteKey()}
               buttonClassName="rv-doctor-cta-primary"
               labelAr="احجزي الاستشارة"
@@ -639,7 +689,9 @@ export default async function DoctorDetailPage({
         whatsappNumber={
           runtimeSettings.contact.whatsapp || runtimeSettings.contact.phone
         }
-        bookingHref="/contact"
+        bookingHref={
+          specialist ? `${specialist.page}#consultation-form` : "/contact"
+        }
         whatsappMessage={`مرحباً ريجوفيرا، أود حجز استشارة طبية مع ${doctor.name}.`}
       />
       <SiteFooter />

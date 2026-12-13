@@ -65,6 +65,17 @@ const SEO_OVERRIDES: Record<string, SeoOverride> = {
     description:
       "تعرفي على خدمات د. كريمة جمجوم في النساء والولادة وصحة المرأة، وابدئي بحجز تقييم طبي في مركز ريجوفيرا بالرياض.",
   },
+  "dr-saham-arfaj": {
+    title: "حجز موعد مع د. سهام العرفج بالرياض | جراحة الترميم والوذمات",
+    description:
+      "احجزي استشارة مع د. سهام العرفج في ريجوفيرا بالرياض لتقييم الليبوديما أو شد الترهلات وجراحات الثدي. تعرفي على الزمالة الكورية ورسوم الاستشارة وطريقة الحجز.",
+    keywords: [
+      "د. سهام العرفج",
+      "دكتورة جراحة تجميل بالرياض",
+      "جراحة الوذمات",
+      "شد الترهلات بعد نزول الوزن",
+    ],
+  },
   "dr-maher-alahdab": {
     title: "د. ماهر الأحدب | تجميل وتنسيق الأنف بالرياض",
     description:
@@ -81,7 +92,7 @@ const SEO_OVERRIDES: Record<string, SeoOverride> = {
       "سجلي اهتمامك بأحدث عروض ريجوفيرا في الرياض، وسيؤكد الفريق تفاصيل العرض والخدمة المناسبة قبل تثبيت الموعد.",
   },
   "facelift-riyadh": {
-    title: "فيس لفت وشد الوجه والرقبة بالرياض | د. لؤي السالمي",
+    title: "شد الوجه والرقبة بالرياض مع د. لؤي السالمي | حجز استشارة",
     description:
       "فيس لفت وشد الوجه العميق والميني فيس لفت في الرياض مع د. لؤي السالمي، استشاري جراحة التجميل والترميم. احجز تقييمك واعرف الخيار المناسب والتكلفة.",
     keywords: [
@@ -101,9 +112,9 @@ const SEO_OVERRIDES: Record<string, SeoOverride> = {
     ],
   },
   "lipedema-riyadh": {
-    title: "علاج الوذمة الشحمية في الرياض | ريجوفيرا",
+    title: "علاج الليبوديما بالرياض | حجز استشارة الوذمة الشحمية",
     description:
-      "تعرفي على تقييم الوذمة الشحمية وخيارات التعامل معها في الرياض، وابدئي باستشارة لتحديد الخطة المناسبة لحالتك.",
+      "احجزي استشارة لتقييم الوذمة الشحمية في الرياض. تعرفي على الفرق بين الليبوديما والوذمة اللمفية، وخيارات تخفيف الألم ومتى يناقش الطبيب شفط الدهون.",
   },
   "lp-face-neck-lift": {
     title: "شد الرقبة وتحديد الفك في الرياض | د. لؤي السالمي",
@@ -202,6 +213,7 @@ const SEO_OVERRIDES: Record<string, SeoOverride> = {
 };
 
 const DOCTOR_NAMES: Record<string, string> = {
+  "dr-saham-arfaj": "د. سهام العرفج",
   "dr-eman-alzahrani": "الدكتورة إيمان الزهراني",
   "dr-karima-jamjoom": "الدكتورة كريمة جمجوم",
   "dr-maher-alahdab": "الدكتور ماهر الأحدب",
@@ -243,7 +255,9 @@ export function resolveCustomPageSeo(
   page: CustomPageRecord,
   routeSlug = page.seoSlug || page.slug,
 ) {
-  const override = SEO_OVERRIDES[routeSlug] || SEO_OVERRIDES[page.slug];
+  const override =
+    SEO_OVERRIDES[routeSlug === "lipedema" ? "lipedema-riyadh" : routeSlug] ||
+    SEO_OVERRIDES[page.slug];
   const rawTitle =
     override?.title || page.metaTitle || page.seoTitle || page.titleAr;
   const rawDescription = override?.description || fallbackDescription(page);
