@@ -160,6 +160,68 @@ test("delivery uses v3, checks Snap JSON status, fails open, and never logs secr
   }
 });
 
+test("validation is isolated, interrupted responses retry once, and silent skips can be counted without visitor data", async (t) => {
+  const before = process.env;
+  process.env = {
+    ...before,
+    SNAP_PIXEL_ID: "asset-test",
+    SNAP_CAPI_TOKEN: "private-token",
+    SNAP_TEST_EVENT_CODE: "private-code",
+  };
+  t.after(() => {
+    process.env = before;
+  });
+  const logs: string[] = [];
+  for (const method of ["info", "warn"] as const) {
+    t.mock.method(console, method, (...args: unknown[]) =>
+      logs.push(args.join(" ")),
+    );
+  }
+  const calls: { path: string; body: string }[] = [];
+  t.mock.method(globalThis, "fetch", async (url: URL, init: RequestInit) => {
+    calls.push({ path: url.pathname, body: String(init.body) });
+    if (calls.length === 2) {
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.error(new TypeError("connection reset"));
+          },
+        }),
+      );
+    }
+    return Response.json({ status: "VALID", test_event: calls.length === 1 });
+  });
+  const payload = {
+    dedupId: "synthetic-only",
+    ip: "192.0.2.1",
+    userAgent: "Synthetic browser",
+  };
+  assert.equal(await sendSnapSignUpCapi(payload), true);
+  assert.equal(calls[0]?.path, "/v3/asset-test/events/validate");
+  assert.equal(JSON.parse(calls[0]!.body).data[0].test_event_code, undefined);
+  assert.doesNotMatch(logs.join(" "), /SIGN_UP accepted/);
+  delete process.env.SNAP_TEST_EVENT_CODE;
+  assert.equal(await sendSnapSignUpCapi(payload), true);
+  assert.equal(calls.length, 3);
+  assert.deepEqual(calls[1], calls[2]);
+  assert.equal(calls[1]!.path, "/v3/asset-test/events");
+  assert.equal(
+    await sendSnapSignUpCapi({ ...payload, trackingDisabled: true }),
+    false,
+  );
+  assert.equal(await sendSnapSignUpCapi({ ...payload, userAgent: "" }), false);
+  assert.equal(calls.length, 3);
+  assert.equal(
+    logs.filter((line) => line.includes("SIGN_UP accepted")).length,
+    1,
+  );
+  assert.equal(logs.filter((line) => line.includes("skipped")).length, 2);
+  assert.doesNotMatch(
+    logs.join(" "),
+    /synthetic|192\.0\.2|private-|connection reset/i,
+  );
+});
+
 const require = createRequire(import.meta.url);
 
 test("transient delivery failures retry the identical event once; permanent failures and long Retry-After do not retry", async (t) => {

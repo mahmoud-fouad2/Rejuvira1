@@ -115,6 +115,37 @@ test("a fast exit after GTM starts dispatches before the first retry and never d
     assert.equal(h.calls.length, 1);
   }
 });
+test("a slow tag load after polling still delivers once and leaves no active listeners", () => {
+  const h = harness({ ready: false });
+  h.fire("slow");
+  for (let i = 0; i < 45; i++) h.timers.shift()!();
+  h.window.snaptr = (...args) => h.calls.push(args);
+  h.listeners.get("load")?.();
+  h.timers.shift()?.();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.listeners.size, 0);
+});
+
+test("a permanently unavailable SDK releases the saved event after the final grace period", () => {
+  const h = harness({ ready: false });
+  h.fire("blocked");
+  for (let i = 0; i < 50 && h.timers.length; i++) h.timers.shift()!();
+  assert.equal(h.timers.length, 0);
+  assert.equal(h.listeners.size, 0);
+  assert.equal(h.calls.length, 0);
+});
+
+test("late script readiness cannot associate a signup with a different page", () => {
+  const h = harness({ ready: false });
+  h.fire("slow-navigation");
+  for (let i = 0; i < 45; i++) h.timers.shift()!();
+  h.window.location.pathname = "/services";
+  h.window.snaptr = (...args) => h.calls.push(args);
+  h.listeners.get("load")?.();
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.listeners.size, 0);
+});
+
 test("a delayed signup cannot fire from a patient page", () => {
   const h = harness({ ready: false });
   h.fire("rv_snap_saved");

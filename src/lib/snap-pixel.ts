@@ -70,6 +70,10 @@ export function fireSnapSignUp(dedupId: string): void {
   const id = dedupId.trim();
   if (deliveredSignUps.has(id) || pendingSignUps.has(id)) return;
   pendingSignUps.add(id);
+  let timer: number | undefined;
+  const initialPath = window.location?.pathname;
+  const deadline = Date.now() + 60_000;
+  let waitingForLoad = false;
 
   // A script can finish between polling ticks. Flush when GTM loads or
   // the tab is hidden without scheduling a second retry chain.
@@ -78,6 +82,7 @@ export function fireSnapSignUp(dedupId: string): void {
   }
   function finish() {
     pendingSignUps.delete(id);
+    if (timer !== undefined) window.clearTimeout(timer);
     if (typeof document !== "undefined") {
       document.removeEventListener("load", onReady, true);
       document.removeEventListener("visibilitychange", onReady);
@@ -85,7 +90,13 @@ export function fireSnapSignUp(dedupId: string): void {
   }
   function dispatch(attempt = 0) {
     if (!pendingSignUps.has(id)) return;
-    if (optedOut() || privateRoute.test(window.location?.pathname ?? "")) {
+    const path = window.location?.pathname;
+    if (
+      optedOut() ||
+      privateRoute.test(path ?? "") ||
+      Date.now() >= deadline ||
+      (waitingForLoad && path !== initialPath)
+    ) {
       finish();
       return;
     }
@@ -115,7 +126,15 @@ export function fireSnapSignUp(dedupId: string): void {
         document.addEventListener("load", onReady, true);
         document.addEventListener("visibilitychange", onReady);
       }
-      window.setTimeout(() => dispatch(attempt + 1), attempt < 20 ? 250 : 1000);
+      timer = window.setTimeout(
+        () => dispatch(attempt + 1),
+        attempt < 20 ? 250 : 1000,
+      );
+    } else if (attempt === 45 && path === initialPath) {
+      // Keep the existing load listener for late scripts, without polling
+      // indefinitely or persisting receipts in browser storage.
+      waitingForLoad = true;
+      timer = window.setTimeout(finish, Math.max(0, deadline - Date.now()));
     } else {
       finish();
     }

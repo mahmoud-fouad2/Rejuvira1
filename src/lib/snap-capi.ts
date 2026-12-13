@@ -90,22 +90,33 @@ export async function sendSnapSignUpCapi(
 ): Promise<boolean> {
   const pixelId = process.env.SNAP_PIXEL_ID?.trim();
   const token = process.env.SNAP_CAPI_TOKEN?.trim();
-  if (!pixelId || !token || payload.trackingDisabled || !payload.dedupId)
+  if (payload.trackingDisabled) {
+    console.info("[snap-capi] SIGN_UP skipped (privacy)");
     return false;
+  }
+  if (!pixelId || !token || !payload.dedupId?.trim()) {
+    console.info("[snap-capi] SIGN_UP skipped (configuration or missing ID)");
+    return false;
+  }
   const event = buildSnapSignUpEvent(payload);
   // Snap requires IP + user-agent (or hashed PII). Use technical matching only.
-  if (!event.user_data.client_ip_address || !event.user_data.client_user_agent)
+  if (
+    !event.user_data.client_ip_address ||
+    !event.user_data.client_user_agent
+  ) {
+    console.info("[snap-capi] SIGN_UP skipped (missing technical signals)");
     return false;
-  const testCode = process.env.SNAP_TEST_EVENT_CODE?.trim();
+  }
+  // The validation endpoint is isolated from production ingestion.
+  const validateOnly = Boolean(process.env.SNAP_TEST_EVENT_CODE?.trim());
+  const operation = validateOnly ? "validation" : "SIGN_UP";
   const endpoint = new URL(
-    `https://tr.snapchat.com/v3/${encodeURIComponent(pixelId)}/events`,
+    `https://tr.snapchat.com/v3/${encodeURIComponent(pixelId)}/events${validateOnly ? "/validate" : ""}`,
   );
   endpoint.searchParams.set("access_token", token);
   // Freeze the event ID, time and body before retrying: an ambiguous timeout
   // may already have reached Snap, so retry the same event rather than a new one.
-  const body = JSON.stringify({
-    data: [{ ...event, ...(testCode ? { test_event_code: testCode } : {}) }],
-  });
+  const body = JSON.stringify({ data: [event] });
   for (let attempt = 0; attempt < 2; attempt += 1) {
     let retryDelay = 500;
     try {
@@ -115,12 +126,22 @@ export async function sendSnapSignUpCapi(
         body,
         signal: AbortSignal.timeout(5000),
       });
-      const result = (await res.json().catch(() => null)) as {
-        status?: string;
-      } | null;
-      if (res.ok && result?.status === "VALID") {
-        console.info("[snap-capi] SIGN_UP accepted");
-        return true;
+      if (res.ok) {
+        // A connection can break after HTTP headers arrive. Retry with the
+        // same event ID on transport failure, never on an explicit rejection.
+        const result = (await res.json()) as {
+          status?: string;
+          test_event?: boolean;
+        } | null;
+        if (
+          result?.status === "VALID" &&
+          (validateOnly || !result.test_event)
+        ) {
+          console.info(`[snap-capi] ${operation} accepted`);
+          return true;
+        }
+      } else {
+        await res.body?.cancel().catch(() => {});
       }
       const retryAfter = res.headers.get("retry-after");
       if (retryAfter) {
@@ -137,12 +158,12 @@ export async function sendSnapSignUpCapi(
         retryDelay > 2000
       ) {
         // Never log the URL/token, response body, or visitor matching data.
-        console.warn(`[snap-capi] SIGN_UP rejected (HTTP ${res.status})`);
+        console.warn(`[snap-capi] ${operation} rejected (HTTP ${res.status})`);
         return false;
       }
     } catch {
       if (attempt === 1) {
-        console.warn("[snap-capi] SIGN_UP delivery failed or timed out");
+        console.warn(`[snap-capi] ${operation} delivery failed or timed out`);
         return false;
       }
     }
