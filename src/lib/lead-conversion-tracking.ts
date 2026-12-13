@@ -218,7 +218,12 @@ export function trackLeadConversion(payload: LeadConversionPayload = {}) {
   // Snap Pixel — generic SIGN_UP with the server's deduplication ID.
   // The dedupId is generated server-side and returned in the API response;
   // it is mirrored to the server-side CAPI call so Snap deduplicates both.
-  if (payload.snapDedupId) {
+  // Snap reads the current page automatically. If a save finishes after
+  // navigation, let the independent, generic server event stand on its own.
+  if (
+    payload.snapDedupId &&
+    (!payload.path || payload.path === window.location.pathname)
+  ) {
     fireSnapSignUp(payload.snapDedupId);
   }
 

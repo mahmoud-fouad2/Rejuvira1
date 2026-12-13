@@ -229,6 +229,7 @@ export function ContactForm({
       if (isPending) return;
       event.preventDefault();
       const form = event.currentTarget;
+      const submissionPath = window.location.pathname;
       setIsPending(true);
       setState(initialState);
       try {
@@ -272,6 +273,7 @@ export function ContactForm({
       if (isConfirmedSuccessfulLead) {
         const tracked = trackLeadConversion({
           ...leadPayloadFromForm(form, "contact_form"),
+          path: submissionPath,
           requestId: rawData?.requestId,
           snapDedupId: rawData?.snapDedupId,
         });

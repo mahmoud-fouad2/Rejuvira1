@@ -19,7 +19,7 @@ function harness() {
     };
   const window = {
     dataLayer: [] as Record<string, unknown>[],
-    location: { href: "https://rejuvera.sa/" },
+    location: { href: "https://rejuvera.sa/", pathname: "/" },
     gtag: record("google") as ((...args: unknown[]) => void) | undefined,
     fbq: record("meta") as ((...args: unknown[]) => void) | undefined,
     ttq: record("tiktok") as ((...args: unknown[]) => void) | undefined,
@@ -30,6 +30,7 @@ function harness() {
     trackLeadConversion: (payload: {
       requestId?: string;
       snapDedupId?: string;
+      path?: string;
     }) => boolean;
     trackContactLinkConversion: (kind: "phone" | "whatsapp") => void;
   };
@@ -157,6 +158,19 @@ function contactClickHarness(verifiedRequestId: string | null = null) {
   };
   return { ...h, link, click };
 }
+
+test("a response after navigation cannot attach Snap signup to the next page", () => {
+  const h = harness();
+  const payload = {
+    path: h.window.location.pathname,
+    requestId: "saved",
+    snapDedupId: "rv_snap_saved",
+  };
+  h.window.location.pathname = "/services";
+  assert.equal(h.track(payload), true);
+  assert.equal(h.calls.some(({ sdk }) => sdk === "snap"), false);
+  assert.equal(h.track(payload), false);
+});
 
 test("a server-verified redirect tracks once even if hydration replays the effect", () => {
   const h = contactClickHarness("saved_1");

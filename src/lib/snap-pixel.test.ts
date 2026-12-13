@@ -4,6 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 import { REJUVERA_SNAP_PIXEL_ID } from "./snap-integration.ts";
+import { buildSnapSignUpEvent } from "./snap-capi.ts";
 function harness({ ready = true, optOut = false, userAgent = "" } = {}) {
   const calls: unknown[][] = [];
   const timers: Array<() => void> = [];
@@ -135,16 +136,41 @@ test("a permanently unavailable SDK releases the saved event after the final gra
   assert.equal(h.calls.length, 0);
 });
 
-test("late script readiness cannot associate a signup with a different page", () => {
+test("delayed Pixel and server signup share one event ID without forwarding the page", () => {
   const h = harness({ ready: false });
-  h.fire("slow-navigation");
-  for (let i = 0; i < 45; i++) h.timers.shift()!();
-  h.window.location.pathname = "/services";
+  const dedupId = "rv_snap_saved_1";
+  const server = buildSnapSignUpEvent({ dedupId });
+  h.fire(dedupId);
   h.window.snaptr = (...args) => h.calls.push(args);
   h.listeners.get("load")?.();
-  assert.equal(h.calls.length, 0);
-  assert.equal(h.listeners.size, 0);
+  h.timers.shift()?.();
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0]![2], server.event_name);
+  assert.equal(
+    (h.calls[0]![3] as Record<string, unknown>).client_dedup_id,
+    server.event_id,
+  );
+  assert.doesNotMatch(JSON.stringify([h.calls, server]), /doctors/);
 });
+
+for (const [ticks, trigger] of [
+  [0, "load"],
+  [1, "timer"],
+  [24, "visibilitychange"],
+  [45, "load"],
+] as const) {
+  test(`navigation before SDK readiness cancels signup on ${trigger} after ${ticks} ticks`, () => {
+    const h = harness({ ready: false });
+    h.fire("slow-navigation");
+    for (let i = 0; i < ticks; i++) h.timers.shift()!();
+    h.window.location.pathname = "/services";
+    h.window.snaptr = (...args) => h.calls.push(args);
+    if (trigger === "timer") h.timers.shift()!();
+    else h.listeners.get(trigger)?.();
+    assert.equal(h.calls.length, 0);
+    assert.equal(h.listeners.size, 0);
+  });
+}
 
 test("a delayed signup cannot fire from a patient page", () => {
   const h = harness({ ready: false });

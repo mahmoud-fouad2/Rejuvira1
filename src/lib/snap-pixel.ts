@@ -73,7 +73,6 @@ export function fireSnapSignUp(dedupId: string): void {
   let timer: number | undefined;
   const initialPath = window.location?.pathname;
   const deadline = Date.now() + 60_000;
-  let waitingForLoad = false;
 
   // A script can finish between polling ticks. Flush when GTM loads or
   // the tab is hidden without scheduling a second retry chain.
@@ -95,7 +94,7 @@ export function fireSnapSignUp(dedupId: string): void {
       optedOut() ||
       privateRoute.test(path ?? "") ||
       Date.now() >= deadline ||
-      (waitingForLoad && path !== initialPath)
+      path !== initialPath
     ) {
       finish();
       return;
@@ -130,13 +129,10 @@ export function fireSnapSignUp(dedupId: string): void {
         () => dispatch(attempt + 1),
         attempt < 20 ? 250 : 1000,
       );
-    } else if (attempt === 45 && path === initialPath) {
+    } else {
       // Keep the existing load listener for late scripts, without polling
       // indefinitely or persisting receipts in browser storage.
-      waitingForLoad = true;
       timer = window.setTimeout(finish, Math.max(0, deadline - Date.now()));
-    } else {
-      finish();
     }
   }
   dispatch();
