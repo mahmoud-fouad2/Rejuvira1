@@ -1,11 +1,34 @@
 .snow {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 1;
   overflow: hidden;
   pointer-events: none;
   container-type: size;
-  color: #9682c2;
+  color: #9479c1;
+}
+
+/* Let snow cross the photos but keep the headline and booking controls on top. */
+.snow ~ :global(.rv-v0-hero-inner) > :global(.rv-v0-hero-copy),
+.snow ~ :global(.rv-v0-hero-trust-strip) {
+  position: relative;
+  z-index: 2;
+}
+
+.snow ~ :global(.rv-v0-hero-inner) > :global(.rv-v0-hero-copy) > p {
+  --halo: #fbf7ef;
+  text-shadow:
+    0 0 2px var(--halo),
+    0 0 4px var(--halo),
+    0 0 6px var(--halo);
+}
+
+:global(html[data-theme="dark"])
+  .snow
+  ~ :global(.rv-v0-hero-inner)
+  > :global(.rv-v0-hero-copy)
+  > p {
+  --halo: #0e091f;
 }
 
 :global(html[data-theme="dark"]) .snow {
@@ -14,20 +37,27 @@
 
 .snow i {
   position: absolute;
-  top: -20px;
+  top: -28px;
+  margin-left: -0.5%;
+  --drift: clamp(10px, 2vw, 28px);
   aspect-ratio: 1;
   animation: fall linear infinite;
 }
 
+.snow i:nth-child(even) {
+  --drift: clamp(-24px, -2vw, -10px);
+}
+
 .snow i:empty {
   border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, white 20%, currentColor 80%);
-  box-shadow: 0 0 5px currentColor;
+  background: radial-gradient(circle at 40% 35%, white 28%, currentColor 78%);
+  box-shadow: 0 0 4px currentColor;
 }
 
 .snow svg {
   display: block;
   width: 100%;
+  filter: drop-shadow(0 0 1px white) drop-shadow(0 1px 2px #73589e40);
 }
 
 @keyframes fall {
@@ -35,18 +65,18 @@
     opacity: 0;
     transform: translate(0, 0);
   }
-  15% {
-    opacity: 0.55;
+  9% {
+    opacity: 0.86;
   }
   50% {
-    transform: translate(16px, 50cqh) rotate(65deg);
+    transform: translate(var(--drift), 50cqh) rotate(75deg);
   }
-  80% {
-    opacity: 0.4;
+  86% {
+    opacity: 0.68;
   }
   100% {
     opacity: 0;
-    transform: translate(-6px, calc(100cqh + 20px)) rotate(120deg);
+    transform: translate(0, calc(100cqh + 28px)) rotate(150deg);
   }
 }
 
@@ -64,10 +94,10 @@
 
 @media (max-width: 767px) {
   .snow {
-    max-height: 34rem;
+    max-height: 42rem;
   }
 
-  .snow i:nth-child(n + 11) {
+  .snow i:nth-child(n + 23) {
     display: none;
   }
 }
