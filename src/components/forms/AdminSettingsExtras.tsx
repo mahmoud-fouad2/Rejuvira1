@@ -8,6 +8,7 @@ import {
   saveOperationsAction,
   saveSeoPageAction,
   saveSocialChannelsAction,
+  saveWinterAction,
   type ExtraSettingsState,
 } from "@/app/admin/settings/extra-actions";
 import type { RuntimeSettings, SeoSettings } from "@/lib/content-repository";
@@ -61,6 +62,71 @@ function normalizeSiteOrigin(domain: string | undefined) {
   const raw = domain?.trim() || "https://rejuvera.sa";
   if (/^https?:\/\//i.test(raw)) return raw.replace(/\/+$/, "");
   return `https://${raw.replace(/^\/+|\/+$/g, "")}`;
+}
+
+export function WinterCard({
+  winter,
+}: {
+  winter: RuntimeSettings["ops"]["winter"];
+}) {
+  const [state, action, pending] = useActionState(
+    saveWinterAction,
+    initialState,
+  );
+  const [mode, setMode] = useState<string>(winter.mode);
+  const [through, setThrough] = useState(winter.through);
+  const [edited, setEdited] = useState(false);
+
+  return (
+    <article className="admin-card" id="winter">
+      <div className="admin-card__body">
+        <h2 className="admin-card__title">تأثير الشتاء</h2>
+        <p className="text-ink-soft mt-2 text-sm">
+          يظهر في مقدمة الصفحة الرئيسية فقط. اترك التاريخ فارغًا للإيقاف اليدوي.
+        </p>
+        <form
+          action={action}
+          onChange={() => setEdited(true)}
+          onSubmit={() => setEdited(false)}
+          onReset={(event) => event.preventDefault()}
+          className="mt-4 flex flex-wrap items-end gap-4"
+        >
+          <label className="grid gap-2 text-sm">
+            <span>التأثير</span>
+            <select
+              className="form-select"
+              name="winterMode"
+              value={mode}
+              onChange={(event) => setMode(event.target.value)}
+            >
+              <option value="off">إيقاف</option>
+              <option value="snow">ثلج خفيف</option>
+              <option value="new-year">
+                ثلج خفيف مع رقم السنة ({winter.year})
+              </option>
+            </select>
+          </label>
+          {mode !== "off" && (
+            <label className="grid gap-2 text-sm">
+              <span>آخر يوم للعرض بتوقيت الرياض (اختياري)</span>
+              <input
+                className="form-control"
+                type="date"
+                name="winterThrough"
+                value={through}
+                onChange={(event) => setThrough(event.target.value)}
+              />
+            </label>
+          )}
+          <SubmitMessage
+            pending={pending}
+            state={edited || pending ? initialState : state}
+            label="حفظ التأثير"
+          />
+        </form>
+      </div>
+    </article>
+  );
 }
 
 function OperationsCard({

@@ -1,4 +1,7 @@
-import { AdminSettingsExtras } from "@/components/forms/AdminSettingsExtras";
+import {
+  AdminSettingsExtras,
+  WinterCard,
+} from "@/components/forms/AdminSettingsExtras";
 import { SettingsForm } from "@/components/forms/SettingsForm";
 import { SmtpSettingsCard } from "@/components/forms/SmtpSettingsCard";
 import {
@@ -32,6 +35,8 @@ export default async function AdminSettingsPage() {
           </p>
         </div>
       </div>
+
+      <WinterCard winter={runtimeSettings.ops.winter} />
 
       <article className="admin-card">
         <div className="admin-card__header">

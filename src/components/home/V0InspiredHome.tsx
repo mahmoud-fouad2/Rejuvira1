@@ -16,6 +16,7 @@ import type {
 
 import { V0GalleryBeforeAfterCard } from "@/components/home/V0GalleryBeforeAfterCard";
 import { V0ServicesStrip } from "@/components/home/V0ServicesStrip";
+import { WinterSnow, WinterYear } from "@/components/home/WinterSnow";
 import {
   serviceCardContent,
   doctorCardContent,
@@ -274,17 +275,19 @@ export function V0InspiredHome({
     : hp.heroDescription;
   const heroPillAr = "ريجوفيرا للتجميل الطبي";
   const heroPillEn = "Rejuvera Aesthetic Medical Center";
+  const winter = settings.ops.winter;
 
   return (
     <main className="rv-v0-home">
       <section className="rv-v0-hero">
-        <div className="rv-v0-dots" />
+        {winter.mode === "off" ? <div className="rv-v0-dots" /> : <WinterSnow />}
         <div className="rv-v0-hero-inner">
           <div className="rv-v0-hero-copy">
             <span className="rv-v0-pill rv-v0-pill-live">
               <span />
               <span className="lang-ar">{heroPillAr}</span>
               <span className="lang-en">{heroPillEn}</span>
+              {winter.mode === "new-year" && <WinterYear year={winter.year} />}
               <SparkIcon />
             </span>
             <h1>

@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
+import { auth } from "@/auth";
+import { canAccessAdminRoute } from "@/lib/admin-permissions";
 import { saveSettingsGroup } from "@/lib/content-repository";
+import { homeWinter, winterEnd, winterMode } from "@/lib/home-winter";
 import { normalizeIntegrationHtml } from "@/lib/integration-snippets";
 import {
   normalizeGoogleTagConfig,
@@ -14,6 +17,40 @@ export type ExtraSettingsState = {
   status: "idle" | "success" | "error";
   message: string;
 };
+
+export async function saveWinterAction(
+  _prev: ExtraSettingsState,
+  formData: FormData,
+): Promise<ExtraSettingsState> {
+  const role = (await auth())?.user?.role;
+  if (!role || !canAccessAdminRoute("/admin/settings", role)) {
+    return { status: "error", message: "غير مصرّح بهذه العملية." };
+  }
+
+  const mode = winterMode.safeParse(formData.get("winterMode"));
+  const through = winterEnd.safeParse(formData.get("winterThrough") ?? "");
+  if (!mode.success || !through.success) {
+    return { status: "error", message: "تحقق من التأثير والتاريخ." };
+  }
+  const winter = homeWinter(mode.data, through.data);
+  if (winter.mode !== mode.data) {
+    return { status: "error", message: "اختر اليوم أو تاريخًا لاحقًا." };
+  }
+
+  const saved = await saveSettingsGroup("ops", {
+    winterMode: winter.mode,
+    winterThrough: winter.through,
+  });
+  if (saved.mode === "preview") {
+    return { status: "error", message: "الحفظ يتطلب اتصالًا بقاعدة البيانات." };
+  }
+  revalidatePath("/");
+  revalidatePath("/admin/settings");
+  return {
+    status: "success",
+    message: winter.mode === "off" ? "تم إيقاف التأثير." : "تم حفظ التأثير.",
+  };
+}
 
 const opsSchema = z.object({
   defaultTheme: z.enum(["light", "dark", "system"]).default("system"),

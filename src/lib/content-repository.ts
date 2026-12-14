@@ -23,6 +23,7 @@ import {
   sortCoreServicesFirst,
 } from "@/lib/core-search";
 import { prisma } from "@/lib/prisma";
+import { homeWinter } from "@/lib/home-winter";
 import { normalizeClientIp } from "@/lib/rate-limit";
 import { publicationDateForSave } from "@/lib/journal-content";
 import { publicDeviceCertifications } from "@/lib/device-certifications";
@@ -443,6 +444,7 @@ export type RuntimeSettings = {
     owner: string;
     recaptchaEnabled?: boolean;
     maintenanceMode?: boolean;
+    winter: ReturnType<typeof homeWinter>;
     defaultTheme?: "light" | "dark" | "system";
     themeToggleEnabled?: boolean;
   };
@@ -3497,6 +3499,10 @@ export const getRuntimeSettings = cache(async (): Promise<RuntimeSettings> => {
           process.env.RECAPTCHA_SECRET_KEY ? "true" : "false",
         ) !== "false",
       maintenanceMode: getValue("ops", "maintenanceMode", "false") === "true",
+      winter: homeWinter(
+        getValue("ops", "winterMode", "off"),
+        getValue("ops", "winterThrough", ""),
+      ),
       defaultTheme:
         (getValue("ops", "defaultTheme", "system") as
           | "light"

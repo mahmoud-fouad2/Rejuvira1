@@ -1,0 +1,79 @@
+.snow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+  color: #9682c2;
+}
+
+:global(html[data-theme="dark"]) .snow {
+  color: #e5dbff;
+}
+
+.snow i {
+  position: absolute;
+  top: -20px;
+  aspect-ratio: 1;
+  animation: fall linear infinite;
+}
+
+.snow i:empty {
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, white 20%, currentColor 80%);
+  box-shadow: 0 0 5px currentColor;
+}
+
+.snow svg {
+  display: block;
+  width: 100%;
+}
+
+@keyframes fall {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  15% {
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate(16px, 50cqh) rotate(65deg);
+  }
+  80% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-6px, calc(100cqh + 20px)) rotate(120deg);
+  }
+}
+
+.year {
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: #946728;
+}
+
+:global(html[data-theme="dark"]) .year {
+  color: #edd09c;
+}
+
+@media (max-width: 767px) {
+  .snow {
+    max-height: 34rem;
+  }
+
+  .snow i:nth-child(n + 11) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce), print {
+  .snow {
+    display: none;
+  }
+}
