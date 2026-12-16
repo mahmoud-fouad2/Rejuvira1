@@ -8,6 +8,11 @@ import type {
 
 export type BookingServiceOption = Pick<ServiceRecord, "id" | "slug" | "name">;
 
+export type PageBooking = {
+  services: readonly BookingServiceOption[];
+  source: string;
+};
+
 /** Project on the server, before records cross a client component boundary. */
 export function bookingServiceOptions(
   services: readonly BookingServiceOption[],

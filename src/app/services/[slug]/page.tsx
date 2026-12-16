@@ -231,6 +231,13 @@ export default async function ServiceDetailPage({
     ],
   };
 
+  const pageBooking = appointment
+    ? {
+        services: [{ id: service.id, slug: service.slug, name: service.name }],
+        source: `Service booking: ${service.name}`,
+      }
+    : undefined;
+
   return (
     <div className="min-h-screen">
       <script
@@ -249,18 +256,7 @@ export default async function ServiceDetailPage({
           __html: JSON.stringify(breadcrumbJsonLd),
         }}
       />
-      <SiteHeader
-        booking={
-          appointment
-            ? {
-                services: [
-                  { id: service.id, slug: service.slug, name: service.name },
-                ],
-                source: `Service booking: ${service.name}`,
-              }
-            : undefined
-        }
-      />
+      <SiteHeader booking={pageBooking} />
       <main
         lang={english ? "en" : "ar"}
         dir={english ? "ltr" : "rtl"}
@@ -541,7 +537,7 @@ export default async function ServiceDetailPage({
         bookingHref={bookingHref}
         whatsappMessage={`مرحباً ريجوفيرا، أود حجز استشارة لخدمة ${service.name}.`}
       />
-      <SiteFooter />
+      <SiteFooter booking={pageBooking} />
     </div>
   );
 }

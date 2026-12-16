@@ -13,6 +13,7 @@ import {
 import { getPublicSiteKey } from "@/lib/recaptcha";
 import {
   bookingServiceOptions,
+  type PageBooking,
   megaMenuContent,
 } from "@/lib/public-client-content";
 
@@ -62,9 +63,7 @@ export async function SiteHeader({
   booking,
   phoneOverride,
 }: {
-  booking?:
-    | { services: ReturnType<typeof bookingServiceOptions>; source: string }
-    | undefined;
+  booking?: PageBooking | undefined;
   phoneOverride?: string;
 } = {}) {
   const [runtimeSettings, services, doctors, devices, headerStore] =

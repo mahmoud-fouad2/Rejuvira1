@@ -578,6 +578,8 @@ for (const kind of ["services", "doctors"]) {
       "contact/PhoneCallLink",
     ])
       modules[`@/components/${name}`] = {};
+    modules["@/components/layout/SiteHeader"] = { SiteHeader: "fixture-header" };
+    modules["@/components/layout/SiteFooter"] = { SiteFooter: "fixture-footer" };
     modules["@/lib/specialist-content"] = specialistContent;
     modules["./specialist.css"] = {};
     const page = productionModule(`../app/${kind}/[slug]/page.tsx`, modules);
@@ -609,6 +611,21 @@ for (const kind of ["services", "doctors"]) {
         }
       }
     }
+    // Switching to a specialist page must not reintroduce the global booking list on mobile.
+    record.status = "PUBLISHED";
+    record.slug = kind === "doctors" ? "saham-arfaj" : "lipedema-treatment";
+    modules["@/lib/content-repository"].getServices = async () =>
+      ["lipedema-treatment", "face-neck-lift"].map((slug) => ({
+        slug, id: slug, name: slug, status: "PUBLISHED", deviceSlugs: [], doctorSlugs: [],
+      }));
+    const rendered = await page.default({ ...props, params: Promise.resolve({ slug: record.slug }) });
+    const bookingFor = (part: string) => rendered.props.children.find(
+      (child: any) => child?.type === part,
+    )?.props.booking;
+    const headerBooking = bookingFor("fixture-header");
+    assert.equal(headerBooking.services.length, 1);
+    assert.equal(headerBooking.services[0].slug, "lipedema-treatment");
+    assert.equal(bookingFor("fixture-footer"), headerBooking);
     role = "EDITOR";
     hasId = false;
     record.status = "DRAFT";

@@ -291,6 +291,13 @@ export default async function DoctorDetailPage({
         ]
       : doctorProfileSections(doctor, english);
 
+  const pageBooking = specialist
+    ? {
+        services: bookingOptions,
+        source: `Doctor profile booking: ${doctor.name}`,
+      }
+    : undefined;
+
   return (
     <div className="min-h-screen">
       <script
@@ -309,16 +316,7 @@ export default async function DoctorDetailPage({
           __html: JSON.stringify(breadcrumbJsonLd),
         }}
       />
-      <SiteHeader
-        booking={
-          specialist
-            ? {
-                services: bookingOptions,
-                source: `Doctor profile booking: ${doctor.name}`,
-              }
-            : undefined
-        }
-      />
+      <SiteHeader booking={pageBooking} />
       <main
         lang={english ? "en" : "ar"}
         dir={english ? "ltr" : "rtl"}
@@ -694,7 +692,7 @@ export default async function DoctorDetailPage({
         }
         whatsappMessage={`مرحباً ريجوفيرا، أود حجز استشارة طبية مع ${doctor.name}.`}
       />
-      <SiteFooter />
+      <SiteFooter booking={pageBooking} />
     </div>
   );
 }

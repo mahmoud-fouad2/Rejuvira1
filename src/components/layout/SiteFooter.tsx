@@ -10,7 +10,7 @@ import { normalizeSocialUrl } from "@/components/layout/SocialIconCluster";
 import { ScrollToTopButton } from "@/components/layout/ScrollToTopButton";
 import { getRuntimeSettings, getServices } from "@/lib/content-repository";
 import { getPublicSiteKey } from "@/lib/recaptcha";
-import { bookingServiceOptions } from "@/lib/public-client-content";
+import { bookingServiceOptions, type PageBooking } from "@/lib/public-client-content";
 import {
   withGoogleWhatsappReferral,
   type LandingPageWhatsappContext,
@@ -364,10 +364,12 @@ function toSaudiWhatsappDigits(value: string) {
 }
 
 export async function SiteFooter({
+  booking,
   phoneOverride,
   whatsappGoogleReferral = false,
   whatsappContext,
 }: {
+  booking?: PageBooking | undefined;
   phoneOverride?: string;
   whatsappGoogleReferral?: boolean;
   whatsappContext?: LandingPageWhatsappContext;
@@ -550,7 +552,7 @@ export async function SiteFooter({
               <span className="lang-en">Services</span>
             </h3>
             <ul className="mt-5 space-y-3 text-sm">
-              {publishedServices.slice(0, 6).map((service) => (
+              {(booking?.services ?? publishedServices).slice(0, 6).map((service) => (
                 <li key={service.id}>
                   <Link
                     href={`/services/${service.slug}` as Route}
@@ -671,13 +673,13 @@ export async function SiteFooter({
 
         <div className="rv-v0-footer-mobile-book">
           <BookingModal
-            services={bookingServiceOptions(publishedServices)}
+            services={booking?.services ?? bookingServiceOptions(publishedServices)}
             recaptchaSiteKey={getPublicSiteKey()}
             compactLabel
             buttonClassName="rv-v0-footer-mobile-book-btn"
             labelAr="احجزي معنا الآن"
             labelEn="Book with us now"
-            source="Mobile footer booking"
+            source={booking?.source ?? "Mobile footer booking"}
           />
         </div>
 
